@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import unittest
@@ -103,6 +104,42 @@ class PoseGuide(unittest.TestCase):
         self.assertNotIn("Position geometry", second, "a story segment is left alone")
         self.assertTrue(first.startswith("duration: 10\nRebel and two men"), "the writer's text is kept")
         self.assertEqual(pose_guide.script_note(out), out, "added once")
+
+    def test_the_picker_index_lists_every_position_with_a_group_and_a_badge(self):
+        out = pose_guide.index()
+        _, poses = pose_guide.load()
+        self.assertEqual(out["total"], len(poses))
+        self.assertEqual([row["key"] for row in out["positions"]], [p.key for p in poses])
+        for row in out["positions"]:
+            self.assertIn(row["group"], out["groups"], row["key"])
+            self.assertIn(row["status"], ("good", "partial", "bad", "untested"), row["key"])
+        self.assertTrue(all(any(r["group"] == g for r in out["positions"]) for g in out["groups"]),
+                        "an empty group is not offered as a tab")
+        self.assertEqual(next(r for r in out["positions"] if r["key"] == "dp-doggy")["group"], "Two men")
+
+    def test_the_picker_search_finds_by_name_alias_or_part(self):
+        keys = lambda q: [row["key"] for row in pose_guide.index(q)["positions"]]
+        self.assertEqual(keys("spit roast"), ["spitroast-edge"])
+        self.assertEqual(keys("nelson"), ["full-nelson-lying", "full-nelson-standing"])
+        self.assertIn("dp-doggy", keys("doggy"))
+        self.assertEqual(keys("no such position at all"), [])
+
+    def test_every_badge_names_a_real_position_and_never_reaches_a_prompt(self):
+        with open(pose_guide.STATUS_PATH, encoding="utf-8") as handle:
+            recorded = json.load(handle)["positions"]
+        _, poses = pose_guide.load()
+        known = {p.key for p in poses}
+        self.assertFalse(set(recorded) - known, "a badge for a position the guide does not have")
+        for key, result in recorded.items():
+            self.assertIn(result["beta5"], ("good", "partial", "bad"), key)
+        note = pose_guide.planner_note("sex scene: mating press then doggy")
+        self.assertNotIn("second woman (beta5", note, "badges are for the picker only")
+
+    def test_one_entry_in_full_for_the_detail_view(self):
+        found = pose_guide.entry("spitroast-edge")
+        self.assertEqual(found["group"], "Two men")
+        self.assertTrue(found["fields"]["camera"].startswith("Three-quarter view"))
+        self.assertIsNone(pose_guide.entry("not-a-position"))
 
 
 if __name__ == "__main__":

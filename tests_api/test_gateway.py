@@ -373,6 +373,20 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
                           "/.well-known/oauth-authorization-server"):
                 self.assertEqual((await anonymous.get(probe)).status_code, 404, probe)
 
+    async def test_the_pose_picker_lists_searches_and_opens_positions(self):
+        async with httpx.AsyncClient(base_url=self.base) as anonymous:
+            self.assertEqual((await anonymous.get("/v1/poses")).status_code, 401)
+        listing = (await self.http.get("/v1/poses")).json()
+        self.assertEqual(len(listing["positions"]), listing["total"])
+        self.assertIn("Two men", listing["groups"])
+        found = (await self.http.get("/v1/poses", params={"q": "spit roast"})).json()["positions"]
+        self.assertEqual([p["key"] for p in found], ["spitroast-edge"])
+        self.assertEqual(found[0]["status"], "good")
+        one = await self.http.get("/v1/poses/spitroast-edge")
+        self.assertEqual(one.status_code, 200)
+        self.assertIn("camera", one.json()["fields"])
+        self.assertEqual((await self.http.get("/v1/poses/not-a-position")).status_code, 404)
+
     async def test_the_planner_calls_the_chosen_provider_and_not_comfyui(self):
         # Planning used to happen inside ComfyUI, where the graph hardcoded Atlas's URL and an empty key, so the
         # node fell back to ATLAS_API_KEY in ComfyUI's own environment: choosing a provider in Studio set the

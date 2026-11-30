@@ -1,0 +1,198 @@
+{
+ "_about": "Pose-test results on 10Eros beta5 with reference pictures (pose-agent playbook). Shown as badges in Studio's pose picker; never sent to a model.",
+ "positions": {
+  "cowgirl": {
+   "beta5": "good"
+  },
+  "doggy": {
+   "beta5": "good"
+  },
+  "dp-doggy": {
+   "beta5": "good"
+  },
+  "standing-doggy": {
+   "beta5": "good"
+  },
+  "missionary-pillow": {
+   "beta5": "good"
+  },
+  "lotus": {
+   "beta5": "good"
+  },
+  "standing-face-to-face": {
+   "beta5": "good"
+  },
+  "missionary": {
+   "beta5": "good"
+  },
+  "butterfly": {
+   "beta5": "good"
+  },
+  "anvil": {
+   "beta5": "good"
+  },
+  "candle": {
+   "beta5": "good"
+  },
+  "split-bamboo": {
+   "beta5": "good"
+  },
+  "wall-lift": {
+   "beta5": "good"
+  },
+  "cowgirls-helper": {
+   "beta5": "good"
+  },
+  "dp-cowgirl": {
+   "beta5": "good"
+  },
+  "half-folded": {
+   "beta5": "good"
+  },
+  "knees-to-chest": {
+   "beta5": "good"
+  },
+  "arched-cowgirl": {
+   "beta5": "good"
+  },
+  "seated-wheelbarrow": {
+   "beta5": "good"
+  },
+  "knees-out": {
+   "beta5": "good"
+  },
+  "full-nelson-lying": {
+   "beta5": "good"
+  },
+  "full-nelson-standing": {
+   "beta5": "good"
+  },
+  "extreme-one-leg": {
+   "beta5": "good"
+  },
+  "closed-candle": {
+   "beta5": "good"
+  },
+  "piledriver": {
+   "beta5": "good"
+  },
+  "butter-churner": {
+   "beta5": "good"
+  },
+  "ballerina": {
+   "beta5": "good"
+  },
+  "closed-leg": {
+   "beta5": "good"
+  },
+  "caboose": {
+   "beta5": "good"
+  },
+  "corkscrew": {
+   "beta5": "good"
+  },
+  "bridge": {
+   "beta5": "good"
+  },
+  "face-sitting": {
+   "beta5": "good"
+  },
+  "bullseye": {
+   "beta5": "good"
+  },
+  "valedictorian": {
+   "beta5": "good"
+  },
+  "spitroast-edge": {
+   "beta5": "good"
+  },
+  "reverse-cowgirl": {
+   "beta5": "partial",
+   "note": "turns to face him partway through"
+  },
+  "dp-spooning": {
+   "beta5": "partial",
+   "note": "one man drifts out"
+  },
+  "pretzel": {
+   "beta5": "partial",
+   "note": "opens on a close-up of her"
+  },
+  "flatiron": {
+   "beta5": "partial",
+   "note": "she lifts off the bed"
+  },
+  "chairman": {
+   "beta5": "partial",
+   "note": "turns around partway"
+  },
+  "dp-missionary": {
+   "beta5": "partial",
+   "note": "second man misplaced"
+  },
+  "rear-animal": {
+   "beta5": "partial",
+   "note": "opens on a close-up of her"
+  },
+  "prone-bone": {
+   "beta5": "partial",
+   "note": "kneels instead of lying flat (closer on v1)"
+  },
+  "seashell": {
+   "beta5": "partial",
+   "note": "sits up instead of lying back"
+  },
+  "stand-and-deliver": {
+   "beta5": "partial",
+   "note": "lies back, then sits up"
+  },
+  "wheelbarrow": {
+   "beta5": "partial",
+   "note": "her feet stay on the floor"
+  },
+  "leap-frog": {
+   "beta5": "partial",
+   "note": "rises to kneeling"
+  },
+  "tabletop": {
+   "beta5": "partial",
+   "note": "sits up on the table"
+  },
+  "straddle-all-fours": {
+   "beta5": "partial",
+   "note": "her face is hidden"
+  },
+  "leg-wrap": {
+   "beta5": "partial",
+   "note": "lies down, leg goes over his shoulder"
+  },
+  "face-rest-pov": {
+   "beta5": "partial",
+   "note": "keep her body text clothed"
+  },
+  "mating-press": {
+   "beta5": "bad",
+   "note": "adds a second woman (beta5 and v1)"
+  },
+  "sixty-nine": {
+   "beta5": "bad",
+   "note": "adds an extra man (beta5 and v1)"
+  },
+  "lotus-lying": {
+   "beta5": "bad",
+   "note": "turns into a seated lotus"
+  },
+  "rider-on-fire": {
+   "beta5": "bad",
+   "note": "adds an extra man"
+  },
+  "lifted-missionary": {
+   "beta5": "bad",
+   "note": "she kneels upright"
+  },
+  "pinball-wizard": {
+   "beta5": "bad",
+   "note": "both kneel upright"
+  }
+ }
+}

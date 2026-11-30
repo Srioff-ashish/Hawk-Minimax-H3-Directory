@@ -22,6 +22,7 @@ from .agent import AgentService
 from .library import DriveBrowser, DriveExporter, ImportManager
 from .manhwa import ManhwaManager
 from .story import StoryManager
+from . import pose_guide
 from . import story_source
 from .characters import CharacterManager
 from .replace import ReplaceManager
@@ -709,6 +710,19 @@ def create_app(settings: Settings | None = None, service: HawkService | None = N
         """Who, what, where it goes: the shots are written (from the idea), drawn or taken from your images or a
         sheet, checked, and filmed -- after your approval (review ask, the default) or straight away (auto)."""
         return await make_film(boards, settings=body.settings, **body.model_dump(exclude={"settings"}))
+
+    @app.get("/v1/poses", tags=["poses"])
+    async def poses_list(q: str = ""):
+        """The sex-position guide for Studio's pose picker: every position (or those `q` matches) with its tags,
+        group and pose-test badge. The same guide the planner and the agent's pose_guide tool read."""
+        return pose_guide.index(q)
+
+    @app.get("/v1/poses/{key}", tags=["poses"])
+    async def poses_get(key: str):
+        found = pose_guide.entry(key)
+        if found is None:
+            raise NotFound(f"No position {key!r} in the pose guide.")
+        return found
 
     @app.get("/v1/characters", tags=["characters"])
     async def characters_list():

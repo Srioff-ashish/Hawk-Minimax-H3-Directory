@@ -7,6 +7,7 @@ entries added to its brief when the brief is sexual; the agent and MCP clients l
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass
@@ -131,6 +132,73 @@ def lookup(query: str | None = None) -> dict:
         return {"rules": rules, "error": f"No position matches {query!r}.",
                 "positions": [p.name for p in poses]}
     return {"rules": rules, "positions": [p.view() for p in found]}
+
+
+STATUS_PATH = os.path.join(os.path.dirname(PATH), "pose_status.json")
+#: Studio's picker tabs, in order; a position goes in the first group whose test it passes.
+GROUPS = ("Two men", "Oral", "Standing", "Solo", "Couple")
+
+
+def _tags(pose: Pose) -> list[str]:
+    line = _field(pose, "tags")
+    return [t.strip() for t in line.split(",") if t.strip()]
+
+
+def _group(pose: Pose, tags: list[str]) -> str:
+    words = " ".join(tags).lower()
+    if pose.key.startswith("dp-") or "threesome" in words or "double penetration" in words:
+        return "Two men"
+    if re.search(r"\b(oral|cunnilingus|fellatio|blowjob|face sitting|sixty|69)\b", words):
+        return "Oral"
+    if "standing" in words or "lift" in words or "suspended" in words:
+        return "Standing"
+    if pose.key.startswith("solo") or "solo" in words:
+        return "Solo"
+    return "Couple"
+
+
+def _status() -> dict:
+    """Pose-test results per position (badges only: never sent to a model). Missing or broken file: no badges."""
+    try:
+        with open(STATUS_PATH, encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data.get("positions", {}) if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def index(query: str | None = None) -> dict:
+    """Studio's pose picker: every position with its tags, group and test badge, or only those a search matches."""
+    _, poses = load()
+    status = _status()
+    groups = [g for g in GROUPS if any(_group(p, _tags(p)) == g for p in poses)]
+    if query and query.strip():
+        found = {p.key for p in mentioned(query, asked=True)}
+        words = [w for w in _norm(query).split() if w]
+        poses = [p for p in poses if p.key in found
+                 or all(w in _norm(" ".join((p.key, p.name, *p.aliases, *_tags(p)))) for w in words)]
+    rows = []
+    for pose in poses:
+        tags = _tags(pose)
+        result = status.get(pose.key) or {}
+        rows.append({"key": pose.key, "name": pose.name, "aliases": list(pose.aliases), "tags": tags,
+                     "group": _group(pose, tags), "status": result.get("beta5", "untested"),
+                     "note": result.get("note", "")})
+    return {"positions": rows, "groups": groups, "total": len(load()[1])}
+
+
+def entry(key: str) -> dict | None:
+    """One position in full, for the picker's detail view."""
+    _, poses = load()
+    pose = next((p for p in poses if p.key == key), None)
+    if pose is None:
+        return None
+    tags = _tags(pose)
+    result = _status().get(pose.key) or {}
+    fields = {name: _field(pose, name) for name in ("her", "him", "hands", "faces", "camera", "pov", "motion",
+                                                     "watch", "prompt")}
+    return {**pose.view(), "tags": tags, "group": _group(pose, tags), "fields": fields,
+            "status": result.get("beta5", "untested"), "note": result.get("note", "")}
 
 
 def _field(pose: Pose, name: str) -> str:
