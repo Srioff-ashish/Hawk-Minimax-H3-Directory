@@ -893,3 +893,29 @@ pov: From the second man's eyes behind her, her back and the first man's raised 
 motion: She sinks on the first man while the second thrusts from behind.
 watch: The first man's legs go flat (DP cowgirl); say his knees are bent up toward his chest.
 prompt: The dark-haired man lies on his back with his legs raised and knees bent toward his chest. She squats over him facing him, her hands on his knees, and he is in her vagina. The blond man kneels behind her and behind his raised buttocks, gripping her hips, in her anus.
+
+## spitroast-edge — Legs-up spit roast at the bed's edge
+aliases: spit roast, spitroast, legs up spit roast, edge spit roast, eiffel tower lying
+tags: threesome, spit roast, oral sex, on back, legs up, edge of bed, pov
+her: Lying on her back across the bed with her hips at the bed's edge, knees pressed together and pulled up to her chest, feet raised in the air toward the camera; her head turned to the side toward the second man, her mouth on his penis.
+him: The first man (dark-haired) stands at the foot of the bed between her raised feet, his hips at the bed's edge, in her vagina. The second man (blond) stands at the side of the bed beside her head, his penis in her mouth.
+hands: The first man's hands hold the backs of her thighs; the second man's hand rests on her breast; her hands lie on the sheet beside her.
+faces: Her face turned sideways toward the second man, eyes half-closed; the first man looks down at her; the second man looks down at her face.
+camera: Three-quarter view from the foot corner of the bed at standing hip height: the dark-haired man standing at the foot in profile, her raised legs and turned face in the middle, the blond man standing beside her head on the far side. Both men fully visible.
+pov: From the first man's eyes, standing; only his belly and penis show at the bottom of the frame.
+motion: The first man thrusts steadily from standing while she sucks the second man, her raised feet rocking with each thrust.
+watch: Tested on beta5 (2026-11-30) with a POV camera: the model drew the POV penetrator AND the dark-haired man standing beside her, three men. Use the three-quarter camera, not POV. Her knees fall open (missionary) halfway; say knees pressed together and pulled to her chest for the whole segment. The second man drifts behind her head out of frame; say he stands at the side of the bed beside her head, in frame. Keep it to two men.
+prompt: Three-quarter view from the foot corner of the bed. She lies on her back across the bed with her hips at the edge, knees pressed together and pulled up to her chest, feet raised toward the camera. He stands between her raised feet holding the backs of her thighs, his penis in her vagina, thrusting steadily. The blond man stands at the side of the bed beside her head, his hand on her breast; she turns her head toward him with his penis in her mouth. Each man has one penis, at his own groin.
+
+## face-rest-pov — Penis resting on her face (POV tease)
+aliases: face rest, dick on face, penis on face, cock on face, face tease
+tags: pov, tease, penis on face, smiling, clothed woman, nude man
+her: Sitting on a couch, clothed (a soft knit sweater), looking up at the camera with a big warm smile; her face tilted up.
+him: Standing in front of her, nude from the waist down; only his hip, thigh and erect penis show at the edge of the frame. His penis rests across her forehead and hairline, lying along the top of her head.
+hands: Her hands in her lap; his hand out of frame.
+faces: She smiles brightly straight into the camera, eyes open, playful and affectionate.
+camera: POV from the standing man looking down at her face, close-up framing her face and shoulders, his penis entering from the top of the frame and resting on her forehead.
+pov: From his eyes; his body is only the hip and thigh at the right edge and the penis across the top of the frame.
+motion: Almost still: she smiles and blinks, her shoulders shift slightly, his penis rests and twitches on her forehead.
+watch: The penis floats beside her head or is missing; say it rests across her forehead, attached at his groin at the top right of the frame. Keep her clothed and smiling, not in the act.
+prompt: POV close-up looking down at her. She sits on a couch in a soft knit sweater, face tilted up, smiling warmly into the camera. His erect penis, attached at his groin at the top right of the frame, rests across her forehead and hairline; only his hip and thigh show at the right edge. She blinks and smiles; it rests there and twitches slightly.
