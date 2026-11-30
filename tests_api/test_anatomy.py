@@ -1,0 +1,58 @@
+import json
+import unittest
+
+from hawk_api import anatomy
+from hawk_api.anatomy import NUDE_MAN_RULE
+
+
+SIX = ("subject_definitions:\n<Subject 1> is Neeta.\n<Subject 2> is a nude man.\n\nsummary:\nx\n\n"
+       "detailed_description:\n[Shot 1] He kneels behind her, penetrating her.\n\n"
+       "overall_soundscape: moans.\n\nnon_diegetic_music: N/A")
+
+
+class AnatomyRuleTests(unittest.TestCase):
+
+    def test_nude_man_segment_gets_the_rule_before_the_sound_sections(self):
+        out = anatomy.add_rule(SIX)
+        assert NUDE_MAN_RULE in out
+        assert out.index(NUDE_MAN_RULE) < out.index("overall_soundscape")
+        assert out.endswith("non_diegetic_music: N/A")
+
+    def test_plain_segment_gets_the_rule_at_the_end(self):
+        assert anatomy.add_rule("A naked man stands by the window.").endswith(NUDE_MAN_RULE)
+
+    def test_scenes_without_a_nude_man_are_left_alone(self):
+        for text in ("She undresses slowly in the mirror, fully nude.",          # a woman alone
+                     "A man in a suit walks down the street.",                   # a clothed man
+                     ""):
+            assert anatomy.add_rule(text) == text
+
+    def test_rule_is_added_once(self):
+        once = anatomy.add_rule(SIX)
+        assert anatomy.add_rule(once) == once
+        assert anatomy.apply(anatomy.apply(SIX)).count(NUDE_MAN_RULE) == 1
+
+    def test_json_script_each_segment(self):
+        script = json.dumps({"title": "t", "segments": [
+            {"prompt": "She smiles at the camera, clothed."},
+            {"prompt": SIX},
+        ]})
+        data = json.loads(anatomy.apply(script))
+        assert NUDE_MAN_RULE not in data["segments"][0]["prompt"]
+        assert NUDE_MAN_RULE in data["segments"][1]["prompt"]
+
+    def test_text_script_split_on_separators(self):
+        script = "She waves hello.\n---\nHe is naked on the bed with her, thrusting.\n"
+        out = anatomy.apply(script)
+        first, second = out.split("---")
+        assert NUDE_MAN_RULE not in first
+        assert NUDE_MAN_RULE in second
+        assert out.endswith("\n")
+
+    def test_none_and_empty_pass_through(self):
+        self.assertIsNone(anatomy.apply(None))
+        assert anatomy.apply("") == ""
+
+
+if __name__ == "__main__":
+    unittest.main()

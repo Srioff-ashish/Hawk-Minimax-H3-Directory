@@ -27,6 +27,7 @@ import httpx
 
 from hawk_h3.script import ScriptError, build_jobs, max_segment_seconds, parse_script, reference_counts_line, repair_planned_script
 
+from . import anatomy
 from . import db
 from . import billing
 from . import content_credentials
@@ -2740,6 +2741,8 @@ class HawkService:
             # writes the film and its tokens are counted. The render then takes the finished script, which is
             # the path render_graph already had for a plan the user edited by hand.
             script_text, planner_model, planner_usage = await self.plan_text(request.story, refs, render_now=True)
+        # Every segment showing a nude man asks for his erect penis; H3 otherwise sometimes leaves the groin blank.
+        script_text = anatomy.apply(script_text)
 
         try:
             built, wiring = graphs.render_graph(refs, models, loras, params, script=script_text)
