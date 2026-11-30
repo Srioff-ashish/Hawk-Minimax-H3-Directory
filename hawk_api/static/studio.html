@@ -3940,7 +3940,7 @@
     $("posesCount").textContent = `${rows.length} of ${poses.all.length}`;
     $("posesList").innerHTML = rows.length ? rows.map((row) =>
       `<button type="button" class="pose-row" role="option" data-pose="${esc(row.key)}" aria-selected="${row.key === poses.selected}">
-         <strong>${esc(row.name)}</strong>${poseBadge(row.status)}
+         <strong>${esc(row.name)}${row.frame === "16:9" ? ` <span class="chip" title="Needs a wide 16:9 frame">16:9</span>` : ""}</strong>${poseBadge(row.status)}
          <span class="hint">${esc(row.key)}${row.note ? ` · ${esc(row.note)}` : ""}</span></button>`).join("")
       : `<p class="hint" style="padding:10px">No position matches. Try a shorter word.</p>`;
   }
@@ -3955,6 +3955,7 @@
       if (poses.selected !== key) return;
       const labels = { her: "Her", him: "Him", hands: "Hands", faces: "Faces", camera: "Camera", pov: "POV", motion: "Motion", watch: "Watch out for" };
       $("posesDetail").innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(pose.name)}</h3>${poseBadge(pose.status)}</div>
+        ${pose.frame === "16:9" ? `<p class="chip warn" style="margin:0;justify-self:start">Use a wide 16:9 frame: in 9:16 the bodies get sat or stood upright</p>` : ""}
         ${pose.note ? `<p class="hint" style="margin:0">On beta5: ${esc(pose.note)}</p>` : ""}
         <p class="hint" style="margin:0">Insert adds <code>${esc(pose.key)}</code>${pose.aliases.length ? ` · also matched as: ${esc(pose.aliases.join(", "))}` : ""}</p>
         <dl style="margin:0">${Object.entries(labels).filter(([f]) => pose.fields[f]).map(([f, label]) => `<dt>${label}</dt><dd>${esc(pose.fields[f])}</dd>`).join("")}</dl>`;
