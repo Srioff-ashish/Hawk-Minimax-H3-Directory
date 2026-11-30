@@ -14,7 +14,8 @@
    "beta5": "good"
   },
   "missionary-pillow": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "lotus": {
    "beta5": "good"
@@ -23,16 +24,20 @@
    "beta5": "good"
   },
   "missionary": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "butterfly": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "anvil": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "candle": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "split-bamboo": {
    "beta5": "good"
@@ -47,10 +52,12 @@
    "beta5": "good"
   },
   "half-folded": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "knees-to-chest": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "arched-cowgirl": {
    "beta5": "good"
@@ -59,19 +66,23 @@
    "beta5": "good"
   },
   "knees-out": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "full-nelson-lying": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "full-nelson-standing": {
    "beta5": "good"
   },
   "extreme-one-leg": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "closed-candle": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "piledriver": {
    "beta5": "good"
@@ -83,7 +94,8 @@
    "beta5": "good"
   },
   "closed-leg": {
-   "beta5": "good"
+   "beta5": "good",
+   "note": "works at 9:16 and 16:9; wide shows both full bodies"
   },
   "caboose": {
    "beta5": "good"
@@ -196,6 +208,54 @@
   },
   "squat-plunge": {
    "beta5": "good"
+  },
+  "dp-reverse-cowgirl": {
+   "beta5": "good",
+   "note": "at 16:9"
+  },
+  "dp-right-angle": {
+   "beta5": "good",
+   "note": "at 16:9"
+  },
+  "dp-king-of-clubs": {
+   "beta5": "good",
+   "note": "at 9:16"
+  },
+  "dp-standing": {
+   "beta5": "good",
+   "note": "at 9:16"
+  },
+  "dp-piledriver": {
+   "beta5": "good",
+   "note": "at 9:16"
+  },
+  "dp-reverse-piledriver": {
+   "beta5": "good",
+   "note": "at 9:16"
+  },
+  "dp-southern-exposure": {
+   "beta5": "good",
+   "note": "at 9:16; opens on a close-up of her"
+  },
+  "dp-sidesaddle": {
+   "beta5": "partial",
+   "note": "she lies on her back rather than her side"
+  },
+  "dp-wishbone": {
+   "beta5": "partial",
+   "note": "both men stand beside her raised legs, not in her"
+  },
+  "dp-reverse-right-angle": {
+   "beta5": "partial",
+   "note": "both men stand beside her raised legs, not in her"
+  },
+  "dp-amazon": {
+   "beta5": "partial",
+   "note": "the man beneath keeps his legs flat"
+  },
+  "dp-northern-exposure": {
+   "beta5": "bad",
+   "note": "adds a second woman at the edge of the frame"
   }
  }
 }

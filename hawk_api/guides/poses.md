@@ -720,6 +720,7 @@ him: The first man (dark-haired) lies on his back beneath her, in her anus from 
 hands: One of her hands rubs her clitoris, the other holds the second man's arm; the first man's hands hold her waist or breasts from below; the second man's hands on her thighs.
 faces: She faces up and toward the second man, head back on the first man's shoulder; the second man looks down at her; the first man's face is beside her head.
 camera: Front low angle: the camera on the bed between her spread knees, at hip height, looking straight at both contact points (the blond man's penis in her vagina, the dark-haired man's in her anus just below it); framed from both men's hips up to her face.
+frame: wide 16:9 (lying bodies)
 pov: From the second man's eyes kneeling, looking down at her spread on top of the first man; only the second man's hands on her thighs show.
 motion: Both men thrust in turn; she lies back between them.
 watch: UNRELIABLE AS A STILL: tested on Krea 2 and Seedream Flash from side, low and overhead cameras, and neither model drew both penetrations (one man left out or his penis beside her). For a first frame use dp-northern-exposure instead, or open the video on the closest working position and let the motion change it. She sits upright facing the first man (plain cowgirl); say her back lies on his chest and she faces the second man.
@@ -759,6 +760,7 @@ him: The two men lie on their backs facing each other, their legs crossed over o
 hands: Her hands on the nearer man's chest or her own knees, one rubbing her clitoris; their hands on her hips and thighs.
 faces: She looks down; both men look up at her.
 camera: Side profile at bed height, wide, both men's heads at opposite ends of the frame.
+frame: tall 9:16 (upright or upside-down bodies)
 pov: No real POV; use the side view.
 motion: She rises and sinks on both of them.
 watch: Model draws one man; say two men lie facing each other with crossed legs, heads at opposite ends of the bed.
@@ -785,6 +787,7 @@ him: The front man (dark-haired) stands facing her, holding her legs up, in her 
 hands: The front man's hands under her thighs; the back man's hands on her buttocks; her arms around the back man's neck.
 faces: Her head leans back on the back man's shoulder; the front man looks at her.
 camera: Low angle from below and to the side, at the height of her hips, so both contact points under her are in view; her face above, between the two men's heads.
+frame: tall 9:16 (upright or upside-down bodies)
 pov: No real POV; use the side view.
 motion: Both men lift and thrust; she is held between them.
 watch: Her feet end up on the floor; say she is lifted off the floor, held between them. Tested on Krea 2: this low camera drew both men entering her from below, correctly.
@@ -798,6 +801,7 @@ him: Two men stand astride her upturned hips facing each other, both squatting d
 hands: The men steady themselves on each other's shoulders or on her thighs; her hands brace her lower back.
 faces: She looks up between her legs at them; the two men face each other.
 camera: Side view at the height of her raised buttocks, close enough that her upturned pelvis and both men's hips fill the middle of the frame and both contact points (vagina and anus, both entered from above) are in plain view; her face upside down at the bottom of the frame.
+frame: tall 9:16 (upright or upside-down bodies)
 pov: No real POV.
 motion: The two men drop into her in turn, slow and vertical.
 watch: Tested on Krea 2: she came back flat on her back. Say she is upside down on her shoulders with her back vertical and hips straight up. Exactly two men. Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin. Tested on Krea 2: this close side view at her raised hips drew her upside down with both men entering; expect to need two or three takes.
@@ -811,6 +815,7 @@ him: The two men stand over her raised hips back to back, their buttocks touchin
 hands: Each man's hands on her thighs or his own knees.
 faces: She looks up between her legs; the men face away from each other.
 camera: Side view at the height of her raised buttocks, close on her upturned pelvis between the two men's backs-to-each-other hips, both contact points in plain view; her face upside down at the bottom of the frame.
+frame: tall 9:16 (upright or upside-down bodies)
 pov: No real POV.
 motion: They squat down into her in turns, their buttocks bumping.
 watch: UNRELIABLE AS A STILL: tested on Krea 2 and Seedream Flash from side, low and overhead cameras, and neither model drew both penetrations (one man left out or his penis beside her). For a first frame use dp-piledriver instead, or open the video on the closest working position and let the motion change it. Tested on Krea 2: she came back flat on her back and the men faced each other. Say she is upside down on her shoulders with her hips straight up, and the men stand back to back facing opposite ends of the bed.
@@ -824,6 +829,7 @@ him: The first man (dark-haired) lies on his side facing her, in her vagina. The
 hands: The second man's hands on her top hip; the first man's hand on her back.
 faces: She faces the first man; the second man looks down.
 camera: Rear angle at hip height, from behind her, looking at her buttocks with her top leg lifted: the blond man's penis in her anus from behind and the dark-haired man's penis in her vagina from the front, both in plain view.
+frame: wide 16:9 (lying bodies)
 pov: From the second man's eyes above, looking down at her side and the first man beyond.
 motion: The man above drives down; the man beside thrusts sideways.
 watch: UNRELIABLE AS A STILL: tested on Krea 2 and Seedream Flash from side, low and overhead cameras, and neither model drew both penetrations (one man left out or his penis beside her). For a first frame use dp-doggy instead, or open the video on the closest working position and let the motion change it. The second man ends up lying beside (spooning DP); say he kneels over them from above. Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin.
@@ -837,9 +843,10 @@ him: Two men stand side by side at the edge of the bed between her raised legs, 
 hands: Each man holds one of her ankles; her hands grip the bedcover.
 faces: She looks up at them; they look down at her.
 camera: Overhead angle from above her chest, looking down along her body between her raised legs to both men's hips at the edge of the bed, so both contact points (vagina and anus, one above the other) are in plain view; her face at the bottom of the frame.
+frame: wide 16:9 (lying bodies)
 pov: From one man's eyes standing, her raised leg in his hand, the other man beside him.
 motion: They alternate: one goes in as the other comes out.
-watch: UNRELIABLE AS A STILL: tested on Krea 2 and Seedream Flash from side, low and overhead cameras, and neither model drew both penetrations (one man left out or his penis beside her). For a first frame use dp-missionary instead, or open the video on the closest working position and let the motion change it. One man is dropped; say two men stand side by side, each holding one leg. Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin.
+watch: Tested on beta5 (2026-11-30): both men stood beside her raised legs instead of being in her; say each man's hips are pressed against her and which opening he is in. UNRELIABLE AS A STILL: tested on Krea 2 and Seedream Flash from side, low and overhead cameras, and neither model drew both penetrations (one man left out or his penis beside her). For a first frame use dp-missionary instead, or open the video on the closest working position and let the motion change it. One man is dropped; say two men stand side by side, each holding one leg. Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin.
 prompt: She lies on her back with her buttocks right at the edge of the bed and both legs raised straight up and spread wide in a V. Two men stand on the floor at the edge of the bed, pressed side by side between her raised legs and facing her, their hips touching hers: the dark-haired man on the left holds her left ankle and his penis is in her vagina; the blond man on the right holds her right ankle and his penis is in her anus, just below. Each man has one penis, at his own groin, and both are inside her.
 
 ## dp-northern-exposure — Northern exposure DP
@@ -850,9 +857,10 @@ him: The first man (dark-haired) lies on his back beneath her, in her anus from 
 hands: The second man's forearms on the bed either side; the first man's hands on her breasts; her hands on the second man's back.
 faces: She faces up toward the second man, head on the first man's shoulder.
 camera: Side profile at bed height, wide, three bodies stacked.
+frame: wide 16:9 (lying bodies)
 pov: From the second man's eyes above, her face below, the first man's face beside hers.
 motion: Both men thrust; she is pressed between them.
-watch: The bodies merge in the stack; name each man's position (beneath her, on top of her).
+watch: Tested on beta5 at 16:9 (2026-11-30): a second woman appeared at the edge of the frame; open with the three-person count and say "only one woman". The bodies merge in the stack; name each man's position (beneath her, on top of her).
 prompt: The dark-haired man lies on his back. She lies on her back on top of him, her back on his chest and her legs spread, and he is in her anus from below. The blond man lies on top of her between her legs, propped on his forearms, in her vagina.
 
 ## dp-southern-exposure — Southern exposure DP
@@ -863,6 +871,7 @@ him: The first man (dark-haired) lies on his back, in her vagina from below. The
 hands: Her hands on the first man's thighs; the second man's hands on her hips.
 faces: She faces forward toward the first man's feet and the camera; the second man looks down at her back.
 camera: From in front of her at bed height, past the first man's feet, wide; or side profile.
+frame: tall 9:16 (upright or upside-down bodies)
 pov: From the second man's eyes crouching, looking down her back.
 motion: The crouching man drives down; the man below lifts his hips.
 watch: She turns to face the first man; say facing his feet.
@@ -876,6 +885,7 @@ him: The first man (dark-haired) lies on his side at a right angle to her, his h
 hands: The second man's hands on her knees; the first man's hand on her thigh.
 faces: She looks up; the men look down at her.
 camera: Overhead angle looking straight down at her hips, so the right angle between the two men's bodies and both contact points are in plain view.
+frame: wide 16:9 (lying bodies)
 pov: From above.
 motion: Both thrust at their angles; short strokes.
 watch: UNRELIABLE AS A STILL: tested on Krea 2 and Seedream Flash from side, low and overhead cameras, and neither model drew both penetrations (one man left out or his penis beside her). For a first frame use dp-reverse-right-angle instead, or open the video on the closest working position and let the motion change it. The angle collapses into a line; shoot from above and say "at a right angle to her". Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin.
@@ -889,9 +899,10 @@ him: Both men crouch over her hips facing each other, one (dark-haired) in her v
 hands: The men's hands on her thighs and on each other's shoulders for balance.
 faces: The men face each other; she looks up at both.
 camera: Overhead angle looking straight down at her hips between the two men, both contact points in plain view.
+frame: wide 16:9 (lying bodies)
 pov: No real POV.
 motion: They thrust in turn while facing each other.
-watch: Looks like the piledriver DP; keep her lying flat on her back rather than on her shoulders. Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin. Tested on Krea 2: the overhead camera drew both men at her correctly; side views left one man out.
+watch: Tested on beta5 (2026-11-30): both men stood beside her raised legs instead of being in her; say each man's hips are pressed against her and which opening he is in. Looks like the piledriver DP; keep her lying flat on her back rather than on her shoulders. Tested on Krea 2 with abstract geometry: wrong anatomy (a stray penis, a man not inside her, bodies in impossible positions). Describe the picture concretely: the camera, where each body lies in the frame, which penis is in which opening, one penis per man at his own groin. Tested on Krea 2: the overhead camera drew both men at her correctly; side views left one man out.
 prompt: Side view of the bed. She lies on her back with her hips at the middle of the bed and her legs lifted and spread. The two men kneel close against her hips from opposite sides, facing each other across her body, leaning in until their hips meet hers: the dark-haired man, on her left, has his penis in her vagina; the blond man, on her right, has his penis in her anus, just below. Each man has one penis, at his own groin, and both are inside her.
 
 ## dp-amazon — Amazon DP
@@ -902,6 +913,7 @@ him: The first man (dark-haired) lies on his back with his legs raised and knees
 hands: Her hands on the first man's knees; the second man's hands on her hips.
 faces: She looks down at the first man; the second man looks at her back.
 camera: Side profile at bed height, wide.
+frame: tall 9:16 (upright or upside-down bodies)
 pov: From the second man's eyes behind her, her back and the first man's raised knees beyond.
 motion: She sinks on the first man while the second thrusts from behind.
 watch: The first man's legs go flat (DP cowgirl); say his knees are bent up toward his chest.
