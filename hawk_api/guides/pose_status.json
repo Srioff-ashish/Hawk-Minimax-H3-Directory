@@ -1,5 +1,5 @@
 {
- "_about": "Pose-test results on 10Eros beta5 with reference pictures (pose-agent playbook). Shown as badges in Studio's pose picker; never sent to a model.",
+ "_about": "Pose-test results on 10Eros beta5 with reference pictures (pose-agent playbook). Shown as badges in Studio's pose picker; never sent to a model. 'at 16:9' = works in a wide frame (failed in 9:16).",
  "positions": {
   "cowgirl": {
    "beta5": "good"
@@ -119,8 +119,8 @@
    "note": "opens on a close-up of her"
   },
   "flatiron": {
-   "beta5": "partial",
-   "note": "she lifts off the bed"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "chairman": {
    "beta5": "partial",
@@ -135,28 +135,28 @@
    "note": "opens on a close-up of her"
   },
   "prone-bone": {
-   "beta5": "partial",
-   "note": "kneels instead of lying flat (closer on v1)"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "seashell": {
-   "beta5": "partial",
-   "note": "sits up instead of lying back"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "stand-and-deliver": {
-   "beta5": "partial",
-   "note": "lies back, then sits up"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "wheelbarrow": {
-   "beta5": "partial",
-   "note": "her feet stay on the floor"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "leap-frog": {
    "beta5": "partial",
    "note": "rises to kneeling"
   },
   "tabletop": {
-   "beta5": "partial",
-   "note": "sits up on the table"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "straddle-all-fours": {
    "beta5": "partial",
@@ -164,35 +164,38 @@
   },
   "leg-wrap": {
    "beta5": "partial",
-   "note": "lies down, leg goes over his shoulder"
+   "note": "lies down at 16:9, leg raised rather than wrapped"
   },
   "face-rest-pov": {
    "beta5": "partial",
    "note": "keep her body text clothed"
   },
   "mating-press": {
-   "beta5": "bad",
-   "note": "adds a second woman (beta5 and v1)"
+   "beta5": "partial",
+   "note": "right at 16:9 after a first frame with a second woman"
   },
   "sixty-nine": {
-   "beta5": "bad",
-   "note": "adds an extra man (beta5 and v1)"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "lotus-lying": {
-   "beta5": "bad",
-   "note": "turns into a seated lotus"
+   "beta5": "partial",
+   "note": "lies down at 16:9, but the lotus legs aren't clear"
   },
   "rider-on-fire": {
    "beta5": "bad",
    "note": "adds an extra man"
   },
   "lifted-missionary": {
-   "beta5": "bad",
-   "note": "she kneels upright"
+   "beta5": "good",
+   "note": "at 16:9"
   },
   "pinball-wizard": {
-   "beta5": "bad",
-   "note": "both kneel upright"
+   "beta5": "partial",
+   "note": "lies down at 16:9, hips only slightly raised"
+  },
+  "squat-plunge": {
+   "beta5": "good"
   }
  }
 }

@@ -21,6 +21,7 @@ For explicit scenes between consenting adults. Both people are always adults; th
 - Describe one woman and one position. A prompt that also mentions a variant ("or reverse: she faces his feet") drew two women (tested, cowgirl). Use a portrait frame for her-on-top positions.
 - A tag that is also an object gets drawn as the object: tested on Krea 2, "wheelbarrow" in the tag line put a garden wheelbarrow in the room. Keep such names (wheelbarrow, bridge, table, chair) out of the tag line and describe the bodies instead.
 - Threesomes (the dp- entries: always exactly one woman and two men, all consenting adults): say "exactly two men and one woman, nobody else in the room" -- tested on Krea 2, doggy DP and amazon DP came back with a third man standing at the side. If it persists (doggy DP did), open with the full head count and where each one is: "exactly three people in the whole picture and no one else: the woman, the dark-haired man lying under her and the blond man crouching behind her; no other man anywhere, nobody standing at the side" -- that fixed it. three bodies merge even more easily than two. Make the two men look different and name them by that look every time ("the dark-haired man", "the blond man") or by place ("the man beneath her", "the man behind her"); never "he" once there are two. Give each body its own sentence and account for every limb. Say which man is in her vagina and which in her anus, in the same sentence as the position. Camera is what makes or breaks DP: from the side, one man always hides the other's contact point and the model guesses it (tested: wrong anatomy, a man not inside her, a stray penis). Put the camera where both contact points are seen at once -- low behind or in front of her at hip height looking between her legs, or overhead -- frame close on the hips (faces beyond them), and open the prompt with the head count ("exactly three people and no one else"), then the camera sentence, then the bodies -- with the camera first and the count later, a third man came back (tested). The camera that works differs by position: stacked ones (one man under her, one behind or above) want a low camera behind her; the others keep the side view their entry gives.
+- Frame shape follows the bodies. Lying-down positions need a wide 16:9 video frame: in 9:16 the model sits or kneels two lying bodies upright (tested on beta5: prone-bone, seashell, tabletop, sixty-nine and others failed in 9:16 and came out right at 16:9). Keep 9:16 for standing, upright kneeling, her-on-top and POV. An entry's frame: line says which; set aspect_ratio to match.
 - Not every item in a sex manual can be shown. A pelvic-floor squeeze (pompoir) happens inside the body: show its effect on faces and breath, not as a position. A full-body rotation without withdrawing (the classical "acrobatic turn") cannot be shown in one shot either: cut between two positions instead.
 
 ## missionary-pillow — Elevated missionary (pillow under her hips)
@@ -83,6 +84,7 @@ him: On top of her from behind, his legs straight outside hers.
 hands: His hands are planted beside her shoulders or holding her wrists down; her arms are stretched forward gripping the sheets.
 faces: Her cheek rests on the bed, face turned toward the camera; his face is near her ear.
 camera: Side profile at bed level, or low three-quarter rear.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes above her back, looking down along her spine to her raised hips, his hands beside her shoulders.
 motion: Pressing thrusts from behind; her raised hips lift slightly into him.
 watch: Her face ends up buried and lost; turn her cheek to the camera.
@@ -96,6 +98,7 @@ him: Lying on top of her, chest close to hers.
 hands: Her arms wrap around his back; his forearms are on the bed beside her.
 faces: Face to face, kissing or cheek to cheek.
 camera: Side profile on the side of her locked leg.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes just above her face, her arms around his neck, her wrapped leg out of frame. Mostly a face shot.
 motion: She pulls him in with the locked leg; close, slow grinding.
 watch: The wrapped leg is drawn as a third leg of his; say whose leg is over whose.
@@ -239,6 +242,7 @@ him: Lying or kneeling above her.
 hands: His hands are on the bed beside her; hers on his chest.
 faces: Face to face.
 camera: High angle from beside her head.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes above her, her crossed legs at the bottom of the frame, her face above them.
 motion: Slow grinding; her crossed legs stay locked.
 watch: It becomes a seated lotus; say "lying on her back".
@@ -304,6 +308,7 @@ him: Lying on top of her from behind, his legs between or outside hers.
 hands: He is propped on his forearms or his hands hold her wrists above her head; her hands grip the pillow.
 faces: Her cheek is on the pillow, turned toward the camera; his face is by her ear.
 camera: Side profile at bed level.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes above her back, her face turned to the side on the pillow, his forearms either side.
 motion: Pressing thrusts from behind; her body flattens into the bed.
 watch: Same as flatiron: keep her face turned toward the camera.
@@ -408,6 +413,7 @@ him: Kneeling upright between her thighs, sitting slightly back on his heels.
 hands: His hands under her lower back or buttocks hold her hips up off the bed; her hands grip the sheets above her head.
 faces: She looks up at him, head back on the pillow; he looks down at her.
 camera: Side profile at bed height so the gap under her lifted hips shows.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes kneeling, looking down at her lifted hips in his hands and her face on the pillow; the man is out of frame except his hands and penis.
 motion: He pulls her hips onto him and back; her body arcs.
 watch: Her hips sink back to the bed; name his hands holding her hips up and the gap beneath them.
@@ -421,6 +427,7 @@ him: On top of her, his legs straight behind him and his toes on the bed, his we
 hands: His hands planted on the bed beside her shoulders, or pinning her ankles back; her hands on his back or the backs of her own thighs.
 faces: Face to face, close; she looks up, mouth open.
 camera: Side profile at bed height, or low from behind his feet so the contact shows under him.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes above her, looking down past her raised legs at her face; only his arms planted either side show.
 motion: Heavy downward thrusts from above, his whole weight dropping into her; slow and deep.
 watch: Her legs drop flat; name her knees by her shoulders and that his weight holds them there.
@@ -460,6 +467,7 @@ him: Standing behind her, legs apart, holding her thighs at his hips.
 hands: His hands grip her thighs at his waist; her hands are flat on the floor carrying her upper body.
 faces: She looks at the floor or forward toward the camera, hair hanging down; he looks down at her back.
 camera: Side profile, full figure, low.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes standing behind her, looking down along her horizontal back to her hands on the floor; his hands on her thighs at the bottom.
 motion: He thrusts from behind while holding her legs; her arms brace against each thrust.
 watch: Tested on Krea 2: with "wheelbarrow" in the prompt it drew a garden wheelbarrow and left her feet on the floor. Without the word it lifted her legs but turned her face up, braced on her hands behind her. Never write the word; say she is face down like the top of a push-up, chest to the floor, legs held at his hips.
@@ -564,6 +572,7 @@ him: Lying or kneeling on top of her, leaning his weight onto her folded legs.
 hands: His hands on the bed either side of her; hers holding her crossed ankles.
 faces: Face to face, very close, because she is folded up toward him.
 camera: Side profile at bed height.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes above her, her face framed by her crossed legs; only his arms either side show.
 motion: Small deep thrusts; her folded body rocks with each.
 watch: Her legs uncross and spread (mating press); say ankles crossed and legs folded back.
@@ -577,6 +586,7 @@ him: Kneeling between her feet, hips level with her raised hips.
 hands: His hands support her lower back and hips; her hands flat on the bed beside her.
 faces: She looks up at him, head back; he looks down at her.
 camera: Side profile at bed height, so her raised bridge reads.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes kneeling, looking down at her bridged hips in his hands and her face beyond; only his hands and penis show.
 motion: He thrusts while she holds the bridge; her hips push up to meet him.
 watch: Her hips drop; say her feet push her hips up into a bridge and his hands support them.
@@ -603,6 +613,7 @@ him: Standing at the table's edge between her legs, hips level with hers.
 hands: His hands grip her hips or thighs; her hands grip the table edges.
 faces: She looks up at him or tips her head back over the table; he looks down at her.
 camera: Side profile at table height, full figure for him.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes standing, looking down along her body on the table; his hands on her thighs.
 motion: He thrusts standing; the table shakes.
 watch: She sits up; say she lies back on the table, hips at the edge.
@@ -629,6 +640,7 @@ him: Standing at the edge, her calves on his shoulders.
 hands: His hands hold her thighs against him; hers grip the edge.
 faces: She looks up at him between her legs; he looks down.
 camera: Side profile at table height.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes standing, her calves beside his face and her body beyond on the table.
 motion: Deep standing thrusts.
 watch: Her legs slip down; say her calves rest on his shoulders.
@@ -642,6 +654,7 @@ him: Lying on his back, his face between her thighs, his mouth on her vulva.
 hands: His hands on her buttocks pulling her hips down; hers hold his penis or his thighs.
 faces: Her face over his hips; his face under her hips; neither looks at the camera unless asked.
 camera: Side profile at bed height, both bodies in full.
+frame: wide 16:9 (in 9:16 the bodies get stood or sat upright)
 pov: From his eyes under her, looking up at her hips above his face, her body stretched toward his feet.
 motion: Both heads move; slow rhythm.
 watch: Tested on Krea 2: she came back lying the same way round, kissing his face. Say their bodies point in opposite directions, her head at his hips and her feet beside his head.
@@ -919,3 +932,16 @@ pov: From his eyes; his body is only the hip and thigh at the right edge and the
 motion: Almost still: she smiles and blinks, her shoulders shift slightly, his penis rests and twitches on her forehead.
 watch: The penis floats beside her head or is missing; say it rests across her forehead, attached at his groin at the top right of the frame. Keep her clothed and smiling, not in the act.
 prompt: POV close-up looking down at her. She sits on a couch in a soft knit sweater, face tilted up, smiling warmly into the camera. His erect penis, attached at his groin at the top right of the frame, rests across her forehead and hairline; only his hip and thigh show at the right edge. She blinks and smiles; it rests there and twitches slightly.
+
+## squat-plunge — Squat plunge (face down, ass up, he squats over her and holds her head down)
+aliases: squat plunge, plunge from above, prone squat, squatting from above, face down ass up squat, leap frog squat, head down squat, pinned squat
+tags: from behind, face down, ass up, squatting, from above, doggystyle, head held down
+her: Kneeling with her chest, shoulders and one cheek pressed flat to the ground, her head turned to the side toward the camera, her hips raised high above her shoulders, knees tucked under her and slightly apart, arms lying beside her.
+him: Squatting directly over her raised hips with his feet planted on the ground on either side of her knees, knees deeply bent, his buttocks above her lower back, entering her steeply downward from above. He is above her, not kneeling behind her.
+hands: He leans forward and his right hand presses the side of her head down onto the bed, his fingers in her hair; his left hand grips her hip. Her hands lie flat on the bed beside her head.
+faces: Her face is pinned sideways on the bed under his hand, turned toward the camera, eyes half-closed, mouth open; he looks down at her.
+camera: Side profile at bed level, a little toward her head: his squatting legs and the downward contact at the centre, her raised hips under him, his arm reaching down to her head, and her pinned face toward the camera at the side of the frame.
+pov: From his eyes squatting above her, looking straight down her arched back to her face turned sideways on the sheet.
+motion: He drops his hips downward onto her in steady deep strokes, bouncing on his bent knees; her raised hips absorb each stroke.
+watch: Tested on beta5 (2026-11-30) with a rear camera and no head hold: her body flipped orientation halfway and her face hid behind her hips; the side camera and his hand on her head fix both. He ends up kneeling behind her (plain doggy); say he squats over her with his feet on either side of her knees and his buttocks above her lower back. She rises onto her hands (straddle-all-fours); say her chest and cheek stay pressed to the ground. Keep her head pinned with her cheek toward the camera for the whole segment. State vaginal or anal in the same sentence.
+prompt: Side profile at bed level. She kneels with her chest, shoulders and cheek pressed flat to the bed, her head turned sideways toward the camera, her hips raised high. He squats directly over her raised hips with his feet planted on either side of her knees and his buttocks above her lower back, leaning forward, his right hand pressing the side of her head down onto the bed and his left hand gripping her hip, entering her vagina steeply downward from above in deep bouncing strokes.

@@ -157,6 +157,12 @@ def _group(pose: Pose, tags: list[str]) -> str:
     return "Couple"
 
 
+def _frame(pose: Pose) -> str:
+    """The video frame an entry asks for ("16:9" for lying-down positions), or "" when any frame will do."""
+    match = re.search(r"\b(16:9|9:16|1:1)\b", _field(pose, "frame"))
+    return match.group(1) if match else ""
+
+
 def _status() -> dict:
     """Pose-test results per position (badges only: never sent to a model). Missing or broken file: no badges."""
     try:
@@ -183,7 +189,7 @@ def index(query: str | None = None) -> dict:
         result = status.get(pose.key) or {}
         rows.append({"key": pose.key, "name": pose.name, "aliases": list(pose.aliases), "tags": tags,
                      "group": _group(pose, tags), "status": result.get("beta5", "untested"),
-                     "note": result.get("note", "")})
+                     "note": result.get("note", ""), "frame": _frame(pose)})
     return {"positions": rows, "groups": groups, "total": len(load()[1])}
 
 
@@ -197,7 +203,7 @@ def entry(key: str) -> dict | None:
     result = _status().get(pose.key) or {}
     fields = {name: _field(pose, name) for name in ("her", "him", "hands", "faces", "camera", "pov", "motion",
                                                      "watch", "prompt")}
-    return {**pose.view(), "tags": tags, "group": _group(pose, tags), "fields": fields,
+    return {**pose.view(), "tags": tags, "group": _group(pose, tags), "fields": fields, "frame": _frame(pose),
             "status": result.get("beta5", "untested"), "note": result.get("note", "")}
 
 

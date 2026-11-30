@@ -141,6 +141,14 @@ class PoseGuide(unittest.TestCase):
         self.assertTrue(found["fields"]["camera"].startswith("Three-quarter view"))
         self.assertIsNone(pose_guide.entry("not-a-position"))
 
+    def test_lying_positions_ask_for_a_wide_frame(self):
+        self.assertEqual(pose_guide.entry("prone-bone")["frame"], "16:9")
+        self.assertEqual(pose_guide.entry("cowgirl")["frame"], "", "her-on-top keeps the default frame")
+        rows = {row["key"]: row for row in pose_guide.index()["positions"]}
+        self.assertEqual(rows["seashell"]["frame"], "16:9")
+        rules, _ = pose_guide.load()
+        self.assertIn("16:9", rules, "the shared rules tell the agent and planner about frame shape")
+
 
 if __name__ == "__main__":
     unittest.main()
