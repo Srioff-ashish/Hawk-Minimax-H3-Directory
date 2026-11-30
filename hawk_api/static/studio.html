@@ -437,6 +437,23 @@
   .toast .dot { margin-top: 6px; }
   .toast strong { display: block; }
 
+  /* ---------- pose picker ---------- */
+  .poses-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; }
+  .poses-list { display: grid; align-content: start; gap: 2px; border: 1px solid var(--line); border-radius: var(--r); padding: 4px; }
+  .pose-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; text-align: left; padding: 7px 9px; border: 0; border-radius: 7px; background: none; cursor: pointer; }
+  .pose-row:hover { background: var(--surface-2); }
+  .pose-row[aria-selected="true"] { background: color-mix(in srgb, var(--brand) 14%, transparent); }
+  .pose-row strong { font-size: 13.5px; }
+  .pose-row .hint { grid-column: 1 / -1; font-size: 12px; }
+  .poses-detail { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; align-content: start; gap: 8px; font-size: 13px; line-height: 1.5; }
+  .poses-detail dt { font-weight: 650; color: var(--ink-2); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  .poses-detail dd { margin: 0 0 4px; }
+  .badge.partial { background: var(--warn-soft); color: var(--warn); }
+  .badge.untested { background: var(--surface-3); color: var(--muted); }
+  #posesGroups { max-width: 100%; overflow-x: auto; }
+  #posesGroups label { padding: 5px 11px; white-space: nowrap; }
+  @media (max-width: 720px) { .poses-wrap { grid-template-columns: 1fr; } .poses-list { max-height: 34vh; } }
+
   /* ---------- responsive ---------- */
 
   /* ---------- agent ---------- */
@@ -813,6 +830,7 @@
                   <button class="btn btn-sm" id="templatesBtn" type="button" aria-haspopup="true" aria-expanded="false">Templates ▾</button>
                   <div class="menu-list" id="templatesMenu" role="menu" hidden></div>
                 </div>
+                <button class="btn btn-sm" id="posesBtn" type="button" title="Browse the sex-position guide and insert one">Poses</button>
                 <span class="field" id="plannerModelWrap" hidden style="display:inline-flex;grid-auto-flow:column;align-items:center;gap:6px">
                   <label class="label" for="plannerModel" style="white-space:nowrap">Planner model</label>
                   <select class="select" id="plannerModel" style="width:auto;max-width:230px;height:30px"><option value="">Server default</option></select>
@@ -1019,6 +1037,7 @@
             <div class="row" style="flex-wrap:nowrap;align-items:flex-end">
               <label class="icon-btn" id="agentFileBtn" title="Upload images, audio or video" style="flex:none;width:36px;height:36px"><input type="file" id="agentFile" multiple accept="image/*,audio/*,video/*" hidden><svg><use href="#i-upload"/></svg></label>
               <button class="icon-btn" type="button" id="agentFromLibrary" title="Attach from media" aria-label="Attach from media" style="flex:none;width:36px;height:36px"><svg><use href="#i-assets"/></svg></button>
+              <button class="icon-btn" type="button" id="agentPoses" title="Pose guide: browse positions and insert one" aria-label="Pose guide" style="flex:none;width:36px;height:36px"><svg><use href="#i-board"/></svg></button>
               <button class="icon-btn" type="button" id="agentNarrate" aria-pressed="false" title="Narrate: something that happened in the scene, not a line spoken to the characters. Wrapping the message in *asterisks* does the same." aria-label="Narrate this message" style="flex:none;width:36px;height:36px"><svg><use href="#i-film"/></svg></button>
               <label class="sr-only" for="agentInput">Message</label>
               <textarea class="textarea" id="agentInput" rows="1" placeholder="Tell the agent what to make… (Enter to send, Shift+Enter for a new line; *asterisks* narrate)"></textarea>
@@ -1779,6 +1798,21 @@
     <div class="modal-scroll"><div class="media-grid" id="pickerGrid"></div></div>
   </div>
   <div class="modal-foot"><span class="hint" id="pickerCount" style="margin-right:auto"></span><button class="btn" type="button" id="pickerCancel">Cancel</button><button class="btn btn-primary" type="button" id="pickerOk" disabled>Add</button></div>
+</dialog>
+
+<dialog class="modal wide" id="posesDialog" aria-labelledby="posesTitle">
+  <div class="modal-body" style="gap:12px">
+    <div class="row"><h3 id="posesTitle">Pose guide</h3><span class="hint" id="posesCount"></span><div class="spacer"></div><button class="icon-btn" type="button" id="posesClose" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <div class="search" style="flex:1;min-width:200px"><svg><use href="#i-search"/></svg><input class="input" id="posesSearch" placeholder="Search: doggy, spit roast, nelson, standing…" style="width:100%" autocomplete="off"></div>
+      <div class="segmented" id="posesGroups" role="tablist" aria-label="Group"></div>
+    </div>
+    <div class="poses-wrap">
+      <div class="modal-scroll poses-list" id="posesList" role="listbox" aria-label="Positions"></div>
+      <div class="modal-scroll poses-detail" id="posesDetail"><p class="hint">Pick a position to see how the guide describes it.</p></div>
+    </div>
+  </div>
+  <div class="modal-foot"><span class="hint" id="posesTargetHint" style="margin-right:auto">Badges: pose tests on 10Eros beta5 with reference pictures.</span><button class="btn" type="button" id="posesCancel">Close</button><button class="btn btn-primary" type="button" id="posesInsert" disabled>Insert</button></div>
 </dialog>
 
 <dialog class="modal" id="confirmDialog">
@@ -3880,6 +3914,100 @@
   $("urlInput").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addUrl(); } });
 
   const referencesPayload = () => state.refs.filter((ref) => ref.status === "ready").map((ref) => ({ asset_id: ref.asset, role: ref.role, label: ref.label }));
+
+  // ------------------------------------------------------------ pose picker
+  // The same guide the planner and the agent's pose_guide tool read (GET /v1/poses). Insert puts the position's
+  // key into the box it was opened from; naming it is enough, the guide adds the body geometry when it renders.
+
+  const POSE_BADGE = { good: ["done", "works"], partial: ["partial", "partly"], bad: ["failed", "fails"], untested: ["untested", "untested"] };
+  const poses = { all: [], groups: [], group: "All", selected: null, target: null };
+
+  const poseBadge = (status) => { const [cls, label] = POSE_BADGE[status] || POSE_BADGE.untested; return `<span class="badge ${cls}">${label}</span>`; };
+
+  function poseMatches(row, query) {
+    const hay = [row.key, row.name, ...row.aliases, ...row.tags].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ");
+    return query.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+  }
+
+  function renderPoseGroups() {
+    $("posesGroups").innerHTML = ["All", ...poses.groups].map((g) =>
+      `<label><input type="radio" name="poseGroup" value="${esc(g)}"${g === poses.group ? " checked" : ""}>${esc(g)}</label>`).join("");
+  }
+
+  function renderPoseList() {
+    const query = $("posesSearch").value;
+    const rows = poses.all.filter((row) => (poses.group === "All" || row.group === poses.group) && poseMatches(row, query));
+    $("posesCount").textContent = `${rows.length} of ${poses.all.length}`;
+    $("posesList").innerHTML = rows.length ? rows.map((row) =>
+      `<button type="button" class="pose-row" role="option" data-pose="${esc(row.key)}" aria-selected="${row.key === poses.selected}">
+         <strong>${esc(row.name)}</strong>${poseBadge(row.status)}
+         <span class="hint">${esc(row.key)}${row.note ? ` · ${esc(row.note)}` : ""}</span></button>`).join("")
+      : `<p class="hint" style="padding:10px">No position matches. Try a shorter word.</p>`;
+  }
+
+  async function showPose(key) {
+    poses.selected = key;
+    renderPoseList();
+    $("posesInsert").disabled = false;
+    $("posesDetail").innerHTML = `<p class="hint">Loading…</p>`;
+    try {
+      const pose = await api(`/v1/poses/${encodeURIComponent(key)}`);
+      if (poses.selected !== key) return;
+      const labels = { her: "Her", him: "Him", hands: "Hands", faces: "Faces", camera: "Camera", pov: "POV", motion: "Motion", watch: "Watch out for" };
+      $("posesDetail").innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(pose.name)}</h3>${poseBadge(pose.status)}</div>
+        ${pose.note ? `<p class="hint" style="margin:0">On beta5: ${esc(pose.note)}</p>` : ""}
+        <p class="hint" style="margin:0">Insert adds <code>${esc(pose.key)}</code>${pose.aliases.length ? ` · also matched as: ${esc(pose.aliases.join(", "))}` : ""}</p>
+        <dl style="margin:0">${Object.entries(labels).filter(([f]) => pose.fields[f]).map(([f, label]) => `<dt>${label}</dt><dd>${esc(pose.fields[f])}</dd>`).join("")}</dl>`;
+    } catch (error) {
+      $("posesDetail").innerHTML = `<p class="hint">${esc(error.message || error)}</p>`;
+    }
+  }
+
+  async function openPoses(target) {
+    poses.target = target;
+    poses.selected = null;  // a fresh start each time: no stale search, tab or selection from the last visit
+    poses.group = "All";
+    $("posesSearch").value = "";
+    $("posesInsert").disabled = true;
+    $("posesDetail").innerHTML = `<p class="hint">Pick a position to see how the guide describes it.</p>`;
+    $("posesTargetHint").textContent = target === "agentInput" ? "Insert adds the position to your message to the agent." : "Insert adds the position to the prompt.";
+    $("posesDialog").showModal();
+    $("posesSearch").focus();
+    try {
+      const data = await api("/v1/poses");  // re-read each time: the guide can be edited while Studio is open
+      poses.all = data.positions; poses.groups = data.groups;
+      renderPoseGroups(); renderPoseList();
+    } catch (error) {
+      $("posesList").innerHTML = `<p class="hint" style="padding:10px">${esc(error.message || error)}</p>`;
+    }
+  }
+
+  function insertPose() {
+    if (!poses.selected) return;
+    const box = $(poses.target || "prompt");
+    if (poses.target === "agentInput") {
+      const before = box.value.replace(/\s+$/, "");
+      box.value = `${before}${before ? " " : ""}${poses.selected} `;
+      box.dispatchEvent(new Event("input"));
+      box.focus();
+    } else {
+      insertAtCursor(box, poses.selected);
+      updateSummary();
+    }
+    $("posesDialog").close();
+  }
+
+  $("posesBtn").onclick = () => openPoses("prompt");
+  $("agentPoses").onclick = () => openPoses("agentInput");
+  $("posesSearch").addEventListener("input", renderPoseList);
+  $("posesSearch").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); const first = $("posesList").querySelector("[data-pose]"); if (first) showPose(first.dataset.pose); }
+  });
+  $("posesGroups").addEventListener("change", (event) => { poses.group = event.target.value; renderPoseList(); });
+  $("posesList").addEventListener("click", (event) => { const row = event.target.closest("[data-pose]"); if (row) showPose(row.dataset.pose); });
+  $("posesList").addEventListener("dblclick", (event) => { if (event.target.closest("[data-pose]")) insertPose(); });
+  $("posesInsert").onclick = insertPose;
+  $("posesCancel").onclick = $("posesClose").onclick = () => $("posesDialog").close();
 
   // ------------------------------------------------------------ templates
 
