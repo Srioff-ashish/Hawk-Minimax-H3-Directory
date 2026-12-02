@@ -183,6 +183,10 @@ def index(query: str | None = None) -> dict:
         words = [w for w in _norm(query).split() if w]
         poses = [p for p in poses if p.key in found
                  or all(w in _norm(" ".join((p.key, p.name, *p.aliases, *_tags(p)))) for w in words)]
+        # A position whose own name or alias says it all comes first: "kneeling blowjob" is that entry, not the
+        # three-man spit roast whose tags happen to hold both words.
+        named = lambda p: all(w in _norm(" ".join((p.key, p.name, *p.aliases))) for w in words)
+        poses.sort(key=lambda p: (not named(p), p.key not in found))
     rows = []
     for pose in poses:
         tags = _tags(pose)

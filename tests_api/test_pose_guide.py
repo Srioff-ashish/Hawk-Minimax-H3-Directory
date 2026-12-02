@@ -123,6 +123,7 @@ class PoseGuide(unittest.TestCase):
         self.assertEqual(keys("nelson"), ["full-nelson-lying", "full-nelson-standing"])
         self.assertIn("dp-doggy", keys("doggy"))
         self.assertEqual(keys("no such position at all"), [])
+        self.assertEqual(keys("kneeling blowjob")[0], "kneeling-blowjob", "its own name first, before a tag match")
 
     def test_every_badge_names_a_real_position_and_never_reaches_a_prompt(self):
         with open(pose_guide.STATUS_PATH, encoding="utf-8") as handle:

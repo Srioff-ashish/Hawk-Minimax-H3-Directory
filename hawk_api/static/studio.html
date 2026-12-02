@@ -3970,11 +3970,12 @@
     try {
       const pose = await api(`/v1/poses/${encodeURIComponent(key)}`);
       if (poses.selected !== key) return;
+      poses.entry = pose;
       const labels = { her: "Her", him: "Him", hands: "Hands", faces: "Faces", camera: "Camera", pov: "POV", motion: "Motion", watch: "Watch out for" };
       $("posesDetail").innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(pose.name)}</h3>${poseBadge(pose.status)}</div>
         ${pose.frame === "16:9" ? `<p class="chip warn" style="margin:0;justify-self:start">Use a wide 16:9 frame: in 9:16 the bodies get sat or stood upright</p>` : ""}
         ${pose.note ? `<p class="hint" style="margin:0">On beta5: ${esc(pose.note)}</p>` : ""}
-        <p class="hint" style="margin:0">Insert adds <code>${esc(pose.key)}</code>${pose.aliases.length ? ` · also matched as: ${esc(pose.aliases.join(", "))}` : ""}</p>
+        <p class="hint" style="margin:0">${poses.target === "agentInput" ? "Insert adds its name, so the agent writes the scene from the full guide entry" : "Insert adds its name and ready prompt sentence"}${pose.frame === "16:9" ? " and switches the frame to 16:9" : ""}${pose.aliases.length ? ` · also known as: ${esc(pose.aliases.join(", "))}` : ""}</p>
         <dl style="margin:0">${Object.entries(labels).filter(([f]) => pose.fields[f]).map(([f, label]) => `<dt>${label}</dt><dd>${esc(pose.fields[f])}</dd>`).join("")}</dl>`;
     } catch (error) {
       $("posesDetail").innerHTML = `<p class="hint">${esc(error.message || error)}</p>`;
@@ -3983,7 +3984,8 @@
 
   async function openPoses(target) {
     poses.target = target;
-    poses.selected = null;  // a fresh start each time: no stale search, tab or selection from the last visit
+    poses.selected = null;
+    poses.entry = null;  // a fresh start each time: no stale search, tab or selection from the last visit
     poses.group = "All";
     $("posesSearch").value = "";
     $("posesInsert").disabled = true;
@@ -4000,16 +4002,32 @@
     }
   }
 
-  function insertPose() {
-    if (!poses.selected) return;
+  //: What Insert puts in: the position's name (which the planner and the agent recognise, and expand from the guide)
+  //: and, in the prompt, its ready sentence -- never the internal key, which nothing matches.
+  async function insertPose() {
+    const key = poses.selected;
+    if (!key) return;
+    let pose = poses.entry?.key === key ? poses.entry : null;
+    if (!pose) {
+      try { pose = await api(`/v1/poses/${encodeURIComponent(key)}`); }
+      catch (error) { toast("Could not load that position", error.message, "bad"); return; }
+    }
+    const name = pose.name.split(" (")[0].split(" / ")[0];
     const box = $(poses.target || "prompt");
     if (poses.target === "agentInput") {
       const before = box.value.replace(/\s+$/, "");
-      box.value = `${before}${before ? " " : ""}${poses.selected} `;
+      box.value = `${before}${before ? " " : ""}${name} position. `;
       box.dispatchEvent(new Event("input"));
       box.focus();
     } else {
-      insertAtCursor(box, poses.selected);
+      const sentence = (pose.fields.prompt || "").trim();
+      insertAtCursor(box, sentence ? `${name}: ${sentence}` : `${name} position.`);
+      const aspect = $("aspect");
+      if (pose.frame === "16:9" && aspect && [...aspect.options].some((o) => o.value === "16:9") && aspect.value !== "16:9") {
+        aspect.value = "16:9";
+        aspect.dispatchEvent(new Event("change", { bubbles: true }));
+        toast("Frame switched to 16:9", `${name} is a lying-down position; in 9:16 the bodies get sat or stood upright.`, "ok", 4500);
+      }
       updateSummary();
     }
     $("posesDialog").close();
