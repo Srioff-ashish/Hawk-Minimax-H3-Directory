@@ -1383,6 +1383,10 @@ class AgentService:
             if found:
                 entry["avatar_url"] = self.service.asset_view(found).get("thumb_url")
             view["listeners"].append(entry)
+        joined = {l.get("member_id") for l in session.get("listened") or []}
+        view["can_listen"] = [display_name(m, i, len(cast_of(session))) for i, m in enumerate(cast_of(session))
+                              if i and (m.get("id") in joined
+                                        or any(p["from"].endswith("(listening in secret)") for p in clean_past(m.get("past"))))]
         return view
 
     async def delete_session(self, session_id: str) -> None:
@@ -1762,6 +1766,8 @@ class AgentService:
                 f"you heard any of this unless you choose to let it slip.\n")
         if listener.get("context"):
             head += "What you already knew before you started listening:\n" + str(listener["context"]).strip() + "\n"
+        if listener.get("earlier"):
+            head += "What you overheard earlier:\n" + str(listener["earlier"]).strip() + "\n"
         head += self._listen_scene(session, listener)
         lines = self._overheard_lines(session, listener)
         if not lines:
@@ -1823,7 +1829,10 @@ class AgentService:
         self._idle(session)
         listeners, index = self._listener(session, name)
         listener = listeners[index]
-        memory = {"from": self._overheard_from(session), "text": await self._overheard(session, listener), "at": _now()}
+        memory = {"from": self._overheard_from(session), "at": _now(),
+                  "text": await self._overheard(session, listener) + "\n\nNow you have stepped into the chat yourself. "
+                  "What you heard and your one-on-one shape how you act from your first line: use it, hint at it or "
+                  "reveal it as suits you, but never act as if you know nothing."}
         side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
         if side is not None:
             side_cast = [dict(m) for m in cast_of(side)]
@@ -1856,7 +1865,10 @@ class AgentService:
         listener = listeners[index]
         if len(cast_of(session)) >= MAX_CAST:
             raise RequestError(f"At most {MAX_CAST} characters in one chat; remove one before {listener['name']} joins.")
-        memory = {"from": self._overheard_from(session), "text": await self._overheard(session, listener), "at": _now()}
+        memory = {"from": self._overheard_from(session), "at": _now(),
+                  "text": await self._overheard(session, listener) + "\n\nNow you have stepped into the chat yourself. "
+                  "What you heard and your one-on-one shape how you act from your first line: use it, hint at it or "
+                  "reveal it as suits you, but never act as if you know nothing."}
         side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
         side_cast = cast_of(side) if side is not None else []
         at = find_member(side_cast, listener["name"]) if side is not None else None
@@ -1876,11 +1888,58 @@ class AgentService:
         self.update_session(session_id, cast=cast)
         session = self.get_session(session_id)
         session["listeners"] = [l for l in self.listeners_of(session) if l.get("id") != listener["id"]]
+        joined = cast_of(session)[-1]
+        session["listened"] = [l for l in session.get("listened") or [] if l.get("member_id") != joined.get("id")][-3:] \
+            + [{**listener, "member_id": joined.get("id", "")}]  # for "back to listening", which undoes this
         session = self.store.save_session(session)
         if announce:
             self.store.add_message(session_id, "user", {"text": f"{listener['name']} walks in.", "attachments": [],
                                                         "narration": True})
         return self.public(session)
+
+    def _side_chat_of(self, session_id: str, name: str) -> str:
+        """The one-on-one chat made for name from this chat, if it is still there."""
+        for other in self.store.list_sessions(limit=500):
+            side = other.get("side_of") or {}
+            if side.get("session_id") == session_id and str(side.get("name", "")).casefold() == name.casefold():
+                return other["id"]
+        return ""
+
+    def back_to_listening(self, session_id: str, name: str) -> dict:
+        """A character who joined from listening goes back to listening in secret: out of the cast, nobody in the
+        chat remembers them being there unless it was said. If they joined here they pick up exactly where they
+        left off (what they heard, what they already knew, their one-on-one); otherwise what they remember of
+        listening before comes with them, and they hear on from now."""
+        session = self.get_session(session_id)
+        self._idle(session)
+        cast = cast_of(session)
+        index = find_member(cast, name)
+        if index is None:
+            raise NotFound(f"No character {name!r} in this chat.")
+        if index == 0:
+            raise RequestError("The chat's main character can't go back to listening.")
+        if len(self.listeners_of(session)) >= MAX_LISTENERS:
+            raise RequestError(f"At most {MAX_LISTENERS} secret listeners in one chat.")
+        member = cast[index]
+        who = display_name(member, index, len(cast))
+        record = next((l for l in session.get("listened") or [] if l.get("member_id") == member.get("id")), None)
+        if record is not None:
+            listener = {k: v for k, v in record.items() if k != "member_id"}
+            listener["persona"] = member.get("persona") or listener.get("persona", "")
+            if listener.get("side_session") and not self.store.get_session(listener["side_session"]):
+                listener["side_session"] = ""
+        else:
+            earlier = [p["text"] for p in clean_past(member.get("past")) if p["from"].endswith("(listening in secret)")]
+            listener = {"id": uuid.uuid4().hex[:8], "name": who, "persona": member.get("persona") or f"{who}, an adult.",
+                        "avatar_asset_id": member.get("avatar_asset_id") or "", "refs": list(member.get("refs") or []),
+                        "since": self._last_message_id(session_id), "side_session": self._side_chat_of(session_id, who),
+                        "at": _now(), "scene": clean_story(session.get("story"))[-LISTEN_SCENE:],
+                        "earlier": "\n\n".join(earlier)}
+        self.update_session(session_id, cast=[m for i, m in enumerate(cast) if i != index])
+        session = self.get_session(session_id)
+        session["listeners"] = self.listeners_of(session) + [listener]
+        session["listened"] = [l for l in session.get("listened") or [] if l.get("member_id") != member.get("id")]
+        return self.public(self.store.save_session(session))
 
     def view(self, session_id: str, after: int = 0, before: int = 0, limit: int = 0) -> dict:
         """The chat as Studio draws it. ``limit`` opens on the last page rather than the whole transcript and

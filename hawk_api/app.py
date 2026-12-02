@@ -1248,6 +1248,11 @@ def create_app(settings: Settings | None = None, service: HawkService | None = N
         "<name> walks in." to the chat."""
         return await agent.listener_join(session_id, name, announce=bool((body or {}).get("announce")))
 
+    @app.post("/v1/agent/sessions/{session_id}/cast/{name}/listen", tags=["agent"])
+    async def agent_back_to_listening(session_id: str, name: str):
+        """A character who joined from listening goes back to listening in secret, keeping what they heard."""
+        return agent.back_to_listening(session_id, name)
+
     @app.delete("/v1/agent/sessions/{session_id}", tags=["agent"])
     async def agent_delete(session_id: str):
         await agent.delete_session(session_id)

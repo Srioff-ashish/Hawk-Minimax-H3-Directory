@@ -6910,6 +6910,8 @@
         + item("join", l.name, "Bring into this chat", `With everything they heard and the one-on-one. Or write @${esc(l.name)} in a message.`)
         + item("stop", l.name, "Stop listening", "The one-on-one chat stays")
         + `<div class="listen-heard" data-heard="${esc(l.name)}" hidden></div>`).join("")
+      + (session?.can_listen || []).filter(() => listeners.length < 2).map((n) => `<div class="listen-who">${esc(n)} is in the chat</div>`
+        + item("relisten", n, "Back to listening", "Out of the chat, listening in secret again, with everything they heard")).join("")
       + (listeners.length < 2 ? `<div class="listen-who">${listeners.length ? "Someone else listening?" : "Who is listening in secret?"}</div>`
         + `<form id="listenForm"><input class="input" id="listenName" maxlength="40" placeholder="Name, e.g. Kiti" autocomplete="off" style="flex:1;min-width:0"><button class="btn btn-sm btn-primary" type="submit">Start</button></form>`
         + `<span style="padding:0 10px 6px">Who they are is written from what this chat says about them.</span>` : "");
@@ -6985,6 +6987,9 @@
         await openAgentSession(side.id);
       } else if (button.dataset.act === "join") {
         await listenerJoin(chat, name);
+      } else if (button.dataset.act === "relisten") {
+        updateAgentHeader(await post(`/v1/agent/sessions/${chat}/cast/${encodeURIComponent(name)}/listen`, {}));
+        toast(`${name} is listening again`, "In secret, with everything they heard. Write @" + name + " to include them.", "ok", 4500);
       } else if (button.dataset.act === "stop") {
         updateAgentHeader(await api(path, { method: "DELETE" }));
         toast(`${name} stopped listening`, "", "ok", 3000);

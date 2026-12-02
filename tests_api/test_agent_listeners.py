@@ -199,6 +199,38 @@ class SecretListener(AgentHarness):
         sent = [m for m in self.agent.store.messages(chat) if m["role"] == "user"][-1]
         self.assertNotIn("private_to", sent["content"], "including her is not a whisper")
 
+    async def test_back_to_listening_undoes_a_join(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        side = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()["id"]
+        self.say(chat, "Kiti is late again.", "Classic Kiti.")
+        await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/join")
+        self.assertEqual(self.agent.public(self.agent.get_session(chat))["can_listen"], ["Kiti"])
+        response = await self.http.post(f"/v1/agent/sessions/{chat}/cast/Kiti/listen")
+        self.assertEqual(response.status_code, 200, response.text)
+        session = self.agent.get_session(chat)
+        self.assertEqual([m["name"] for m in cast_of(session)], ["Rebel"])
+        kiti = self.agent.listeners_of(session)[0]
+        self.assertEqual(kiti["side_session"], side, "the same one-on-one")
+        self.say(chat, "Anyway, she owes me money.")
+        heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
+        self.assertIn("Kiti is late again", heard, "what she heard before joining")
+        self.assertIn("she owes me money", heard, "and from now on")
+        self.assertEqual(response.json()["can_listen"], [])
+        self.assertEqual((await self.http.post(f"/v1/agent/sessions/{chat}/cast/Rebel/listen")).status_code, 422)
+
+    async def test_a_character_who_joined_before_this_existed_keeps_what_she_overheard(self):
+        chat, _ = await self.rebel_chat()
+        session = self.agent.get_session(chat)
+        cast = [dict(m) for m in cast_of(session)] + [{"name": "Kiti", "persona": KITI, "growth": [], "feelings": {},
+                                                        "canon": [], "past": [{"from": "Chat (listening in secret)",
+                                                                               "text": "Rebel said Kiti cheats at cards.", "at": 1}]}]
+        self.agent.update_session(chat, cast=cast)
+        self.assertEqual(self.agent.public(self.agent.get_session(chat))["can_listen"], ["Kiti"])
+        await self.http.post(f"/v1/agent/sessions/{chat}/cast/Kiti/listen")
+        heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
+        self.assertIn("Kiti cheats at cards", heard)
+
     async def test_she_knows_the_scene_and_the_events_not_just_the_words(self):
         chat, rebel = await self.rebel_chat()
         session = self.agent.get_session(chat)
