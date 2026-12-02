@@ -527,6 +527,10 @@
   .adaptive-toggle input { accent-color: var(--ok); width: 15px; height: 15px; margin: 0; }
   .adaptive-toggle:has(input:checked) { color: var(--ok); }
   .growth { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+  .listen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+  .listen-row .listen-name { font-weight: 600; margin-right: auto; }
+  .side-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px dashed var(--line); }
+  .side-bar b { color: var(--text); }
   .growth-who { font-size: 13px; font-weight: 600; }
   .growth-about { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
   .bubble.private { outline: 1.5px dashed var(--muted); outline-offset: 2px; }
@@ -979,6 +983,7 @@
             <span class="cast-stack" id="agentHeadCast" hidden></span>
             <input class="agent-title" id="agentTitle" aria-label="Chat title" placeholder="New chat">
             <span class="badge" id="agentStatus" hidden></span>
+            <button class="btn btn-sm btn-ghost" id="agentListening" type="button" hidden title="Listening in secret: only you can see this. Open Persona to talk to them alone or bring them in."></button>
             <div class="spacer"></div>
             <label class="sr-only" for="agentModel">Director model</label>
             <select class="select" id="agentModel" style="width:auto;max-width:220px;height:32px"
@@ -1021,9 +1026,21 @@
               <label class="sr-only" for="castBring">Bring in someone from another chat</label>
               <select class="select" id="castBring" style="width:auto;max-width:260px;height:32px" title="Bring in a character from another chat with their persona, look, permanent memory and what they have grown into. Feelings and their memory of that chat stay there."><option value="">Bring in someone…</option></select>
               <label class="adaptive-toggle" id="castBringFullBox" title="Also bring everything they remember of that chat (their own memory of it, what happened, what they learned) and their feelings about you and anyone from there who is here too. Off brings who they are, their look, permanent memory and growth only."><input type="checkbox" id="castBringFull" checked> with everything they remember</label><span class="hint">Up to 4 characters in one chat, like a group chat. Talk to one with @Name.</span></div>
+            <div class="growth" id="agentListeners">
+              <span class="label" style="margin:0" title="They hear everything said here from now on (not your @whispers). Nobody in this chat knows they are there.">🕵 Listening in secret</span>
+              <div id="agentListenerList"></div>
+              <div class="field"><label class="label" for="listenName">Who is listening?</label>
+                <input class="input" id="listenName" maxlength="40" placeholder="e.g. Kiti, a friend this chat talks about"></div>
+              <div class="field"><label class="label" for="listenPersona">Who they are</label>
+                <textarea class="textarea" id="listenPersona" rows="3" style="min-height:70px" placeholder="Write it, or draft it from what this chat says about them"></textarea></div>
+              <div class="row"><button class="btn btn-sm" id="listenDraft" type="button" title="Write who they are from what this chat says about them, for you to edit">✎ Draft from this chat</button>
+                <button class="btn btn-sm btn-primary" id="listenAdd" type="button">Start listening</button>
+                <label class="adaptive-toggle" title="When they join, add “Name walks in.” to the chat. Off: they are simply there, and nobody is told how they got here."><input type="checkbox" id="listenAnnounce"> announce when they walk in</label></div>
+            </div>
             <div class="row" id="personaChips"></div>
             <div class="row persona-actions"><button class="btn btn-primary btn-sm" id="agentPersonaSave" type="button">Save persona</button><button class="btn btn-ghost btn-sm" id="agentPersonaClose" type="button">Close</button></div>
           </div>
+          <div class="side-bar" id="agentSideBar" hidden></div>
           <div class="agent-thread" id="agentThread" aria-live="polite"></div>
           <div class="agent-hidden-view" id="agentHiddenPanel" hidden>
             <div class="alert">🕶 Hidden mode: this conversation is with the hidden agent, and no character learns about it. Turn Hidden mode off to see the chat again.</div>
@@ -6418,7 +6435,7 @@
     if (index >= 0) agent.sessions[index] = session; else agent.sessions.unshift(session);
     if (document.activeElement !== $("agentTitle")) $("agentTitle").value = session.title;
     if (session.id === agent.current && $("agentPersonaPanel").hidden) $("agentPersona").value = session.persona || "";
-    if (session.id === agent.current) { paintAgentIdentity(session); paintGrowth(session); }
+    if (session.id === agent.current) { paintAgentIdentity(session); paintGrowth(session); paintListeners(session); }
     const running = session.status === "running" || session.status === "stopping";
     const status = $("agentStatus");
     status.hidden = session.status === "idle";
@@ -6852,6 +6869,76 @@
     }
     if (await patchSession(fields)) { togglePersona(false); toast(draft.length ? "Characters saved" : "Persona saved", "For this chat only."); }
   };
+  //: Secret listeners: hear this chat unseen, then a one-on-one, then join. Only the user ever sees any of this.
+  function paintListeners(session) {
+    const listeners = session?.listeners || [];
+    const chip = $("agentListening");
+    chip.hidden = !listeners.length;
+    chip.textContent = `🕵 ${listeners.map((l) => l.name).join(", ")}`;
+    const html = listeners.map((l) => `<div class="listen-row"><span class="listen-name">🕵 ${esc(l.name)}</span>`
+      + `<button class="btn btn-sm" type="button" data-listen-alone="${esc(l.name)}" title="A chat with just ${esc(l.name)} and you. They remember everything they overheard here.">${l.side_session ? "Open" : "Talk"} one-on-one</button>`
+      + `<button class="btn btn-sm" type="button" data-listen-join="${esc(l.name)}" title="${esc(l.name)} joins this chat as one of the cast, with the one-on-one and what they overheard. Nobody here knows either.">Bring into this chat</button>`
+      + `<button class="btn btn-sm btn-ghost" type="button" data-listen-remove="${esc(l.name)}" title="Stop listening. A one-on-one chat stays where it is.">Stop</button></div>`).join("");
+    const list = $("agentListenerList");
+    if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
+    const side = session?.side_of;
+    const bar = $("agentSideBar");
+    bar.hidden = !side;
+    const barHtml = side ? `<span>🕵 One-on-one with <b>${esc(side.name)}</b>, who secretly listened to “${esc(side.title || "a chat")}”.</span>`
+      + `<button class="btn btn-sm" type="button" data-side-join>Bring ${esc(side.name)} into “${esc(side.title || "that chat")}”</button>`
+      + `<button class="btn btn-sm btn-ghost" type="button" data-side-open>Go to that chat</button>` : "";
+    if (bar.dataset.html !== barHtml) { bar.innerHTML = barHtml; bar.dataset.html = barHtml; }
+  }
+  async function listenerJoin(chatId, name) {
+    const session = await post(`/v1/agent/sessions/${chatId}/listeners/${encodeURIComponent(name)}/join`, { announce: $("listenAnnounce").checked });
+    updateAgentHeader(session);
+    if (agent.current !== chatId) await openAgentSession(chatId); else { agent.castDraft = draftFromCast(); renderCastExtra(); await pollAgent(true); }
+    toast(`${name} joined`, "With the one-on-one and everything they overheard. Nobody else here knows.", "ok", 4500);
+  }
+  $("agentListening").addEventListener("click", () => togglePersona(true));
+  $("listenDraft").addEventListener("click", async () => {
+    const name = $("listenName").value.trim();
+    if (!agent.current || !name) { toast("Name them first", "", "bad"); return; }
+    $("listenDraft").disabled = true;
+    try { $("listenPersona").value = (await post(`/v1/agent/sessions/${agent.current}/listeners/draft`, { name })).persona; }
+    catch (error) { toast(`Could not draft ${name}`, error.message, "bad"); }
+    finally { $("listenDraft").disabled = false; }
+  });
+  $("listenAdd").addEventListener("click", async () => {
+    const name = $("listenName").value.trim(), persona = $("listenPersona").value.trim();
+    if (!agent.current || !name) { toast("Name them first", "", "bad"); return; }
+    try {
+      updateAgentHeader(await post(`/v1/agent/sessions/${agent.current}/listeners`, { name, persona, draft: !persona }));
+      $("listenName").value = ""; $("listenPersona").value = "";
+      toast(`${name} is listening`, "From now on, in secret. Your @whispers stay private.", "ok", 4500);
+    } catch (error) { toast(`Could not add ${name}`, error.message, "bad"); }
+  });
+  $("agentListenerList").addEventListener("click", async (event) => {
+    const button = event.target.closest("button");
+    if (!button || !agent.current) return;
+    const chat = agent.current;
+    try {
+      if (button.dataset.listenAlone) {
+        const side = await post(`/v1/agent/sessions/${chat}/listeners/${encodeURIComponent(button.dataset.listenAlone)}/alone`, {});
+        togglePersona(false);
+        updateAgentHeader(side);
+        await openAgentSession(side.id);
+      } else if (button.dataset.listenJoin) {
+        await listenerJoin(chat, button.dataset.listenJoin);
+      } else if (button.dataset.listenRemove) {
+        updateAgentHeader(await api(`/v1/agent/sessions/${chat}/listeners/${encodeURIComponent(button.dataset.listenRemove)}`, { method: "DELETE" }));
+      }
+    } catch (error) { toast("Could not do that", error.message, "bad"); }
+  });
+  $("agentSideBar").addEventListener("click", async (event) => {
+    const side = currentSession()?.side_of;
+    const button = event.target.closest("button");
+    if (!side || !button) return;
+    try {
+      if ("sideJoin" in button.dataset) await listenerJoin(side.session_id, side.name);
+      else if ("sideOpen" in button.dataset) await openAgentSession(side.session_id);
+    } catch (error) { toast(`Could not bring ${side.name} in`, error.message, "bad"); }
+  });
   function paintGrowth(session) {
     $("agentAdaptive").checked = !!session?.adaptive;
     const cast = castOf(session);
