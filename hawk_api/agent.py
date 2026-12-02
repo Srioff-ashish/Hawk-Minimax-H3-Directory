@@ -745,6 +745,13 @@ class AgentStore:
             self._db.commit()
         return {"id": cursor.lastrowid, "role": role, "content": content, "created_at": created}
 
+    def last_id_at(self, session_id: str, at: float) -> int:
+        """The newest message of the chat written at or before ``at`` (0 if none)."""
+        with self._lock:
+            row = self._db.execute("SELECT MAX(id) FROM agent_messages WHERE session_id = ? AND created_at <= ?",
+                                   (session_id, at)).fetchone()
+        return int(row[0] or 0)
+
     def messages(self, session_id: str, after: int = 0, include_hidden: bool = False,
                  before: int = 0, limit: int = 0) -> list[dict]:
         """The chat's messages, always oldest first. Forgotten ones (excluded) are left out unless
@@ -1700,9 +1707,12 @@ class AgentService:
                     "avatar_asset_id": self._check_avatar(avatar_asset_id) if avatar_asset_id else "",
                     "since": self._last_message_id(session_id), "side_session": side_id if before else "", "at": _now(),
                     "scene": clean_story(session.get("story"))[-LISTEN_SCENE:]}
-        earlier = [p["text"].replace(JOIN_NUDGE, "") for p in clean_past(before.get("past")) if p["from"].endswith("(listening in secret)")]
+        earlier = [p for p in clean_past(before.get("past")) if p["from"].endswith("(listening in secret)")]
         if earlier:
-            listener["earlier"] = "\n\n".join(earlier)
+            listener["earlier"] = "\n\n".join(p["text"].replace(JOIN_NUDGE, "") for p in earlier)
+            # and they hear on from where that memory ends, so nothing said since is lost to them
+            listener["since"] = self.store.last_id_at(session_id, max(float(p.get("at") or 0) for p in earlier)) \
+                or listener["since"]
         session = self.get_session(session_id)
         session["listeners"] = self.listeners_of(session) + [listener]
         return self.public(self.store.save_session(session))

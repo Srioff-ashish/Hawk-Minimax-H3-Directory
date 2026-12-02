@@ -239,6 +239,7 @@ class SecretListener(AgentHarness):
         await self.add_kiti(chat)
         self.say(chat, "Kiti broke my lamp.", "Of course she did.")
         side = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()["id"]
+        self.say(chat, "She also ate my cake.", "Typical.")
         await self.http.delete(f"/v1/agent/sessions/{chat}/listeners/Kiti")
         self.assertEqual(self.agent.listeners_of(self.agent.get_session(chat)), [])
         response = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Kiti", "draft": True})
@@ -249,6 +250,8 @@ class SecretListener(AgentHarness):
         heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
         self.assertIn("Kiti broke my lamp", heard, "what she overheard before")
         self.assertNotIn("stepped into the chat", heard, "she has not joined")
+        self.assertIn("She also ate my cake", heard, "and what was said after her memory was last written")
+        self.assertEqual(heard.count("Kiti broke my lamp"), 1, "not twice")
 
     async def test_she_knows_the_scene_and_the_events_not_just_the_words(self):
         chat, rebel = await self.rebel_chat()
