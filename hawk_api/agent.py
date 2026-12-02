@@ -567,7 +567,9 @@ def clean_story(beats) -> list[str]:
 MAX_LISTENERS = 2  # characters listening in secret to one chat
 LISTEN_LINES = 400  # lines of a chat a secret listener can have heard, newest kept
 LISTEN_SCENE = 4  # story beats that set the scene a listener walks into
-LISTEN_CONTEXT = 2000  # what the user says a listener already knew before listening
+LISTEN_CONTEXT = 2000
+JOIN_NUDGE = ("\n\nNow you have stepped into the chat yourself. What you heard and your one-on-one shape how you act "
+              "from your first line: use it, hint at it or reveal it as suits you, but never act as if you know nothing.")  # what the user says a listener already knew before listening
 LISTENER_DRAFT_PROMPT = """Write a roleplay persona for one character, using only what a chat says about them.
 Return JSON {"persona": "..."}: 80-160 words in plain prose, written about them in the third person. Say who they are,
 their age (always an adult; when the chat gives no age, pick one that fits what it says, never under 21), their looks,
@@ -1677,6 +1679,16 @@ class AgentService:
         if any(l["name"].casefold() == name.casefold() for l in listeners):
             raise Conflict(f"{name} is already listening.")
         persona = (persona or "").strip()
+        # Someone who listened here before and still has their one-on-one comes back as they were: the persona,
+        # face and what they overheard are kept there, so "Stop listening" then starting again loses nothing.
+        side_id = self._side_chat_of(session_id, name)
+        side = self.store.get_session(side_id) if side_id else None
+        at = find_member(cast_of(side), name) if side is not None else None
+        before = cast_of(side)[at] if at is not None else {}
+        if before and not persona:
+            persona = str(before.get("persona") or "")
+        if before and not avatar_asset_id:
+            avatar_asset_id = str(before.get("avatar_asset_id") or "")
         if not persona and draft:
             try:
                 persona = await self.draft_listener(session_id, name)
@@ -1686,8 +1698,11 @@ class AgentService:
             raise RequestError(f"Write who {name} is, or draft it from this chat.")
         listener = {"id": uuid.uuid4().hex[:8], "name": name, "persona": persona,
                     "avatar_asset_id": self._check_avatar(avatar_asset_id) if avatar_asset_id else "",
-                    "since": self._last_message_id(session_id), "side_session": "", "at": _now(),
+                    "since": self._last_message_id(session_id), "side_session": side_id if before else "", "at": _now(),
                     "scene": clean_story(session.get("story"))[-LISTEN_SCENE:]}
+        earlier = [p["text"].replace(JOIN_NUDGE, "") for p in clean_past(before.get("past")) if p["from"].endswith("(listening in secret)")]
+        if earlier:
+            listener["earlier"] = "\n\n".join(earlier)
         session = self.get_session(session_id)
         session["listeners"] = self.listeners_of(session) + [listener]
         return self.public(self.store.save_session(session))
@@ -1837,10 +1852,7 @@ class AgentService:
         self._idle(session)
         listeners, index = self._listener(session, name)
         listener = listeners[index]
-        memory = {"from": self._overheard_from(session), "at": _now(),
-                  "text": await self._overheard(session, listener) + "\n\nNow you have stepped into the chat yourself. "
-                  "What you heard and your one-on-one shape how you act from your first line: use it, hint at it or "
-                  "reveal it as suits you, but never act as if you know nothing."}
+        memory = {"from": self._overheard_from(session), "text": await self._overheard(session, listener), "at": _now()}
         side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
         if side is not None:
             side_cast = [dict(m) for m in cast_of(side)]
@@ -1874,9 +1886,7 @@ class AgentService:
         if len(cast_of(session)) >= MAX_CAST:
             raise RequestError(f"At most {MAX_CAST} characters in one chat; remove one before {listener['name']} joins.")
         memory = {"from": self._overheard_from(session), "at": _now(),
-                  "text": await self._overheard(session, listener) + "\n\nNow you have stepped into the chat yourself. "
-                  "What you heard and your one-on-one shape how you act from your first line: use it, hint at it or "
-                  "reveal it as suits you, but never act as if you know nothing."}
+                  "text": await self._overheard(session, listener) + JOIN_NUDGE}
         side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
         side_cast = cast_of(side) if side is not None else []
         at = find_member(side_cast, listener["name"]) if side is not None else None
@@ -1937,7 +1947,7 @@ class AgentService:
             if listener.get("side_session") and not self.store.get_session(listener["side_session"]):
                 listener["side_session"] = ""
         else:
-            earlier = [p["text"] for p in clean_past(member.get("past")) if p["from"].endswith("(listening in secret)")]
+            earlier = [p["text"].replace(JOIN_NUDGE, "") for p in clean_past(member.get("past")) if p["from"].endswith("(listening in secret)")]
             listener = {"id": uuid.uuid4().hex[:8], "name": who, "persona": member.get("persona") or f"{who}, an adult.",
                         "avatar_asset_id": member.get("avatar_asset_id") or "", "refs": list(member.get("refs") or []),
                         "since": self._last_message_id(session_id), "side_session": self._side_chat_of(session_id, who),

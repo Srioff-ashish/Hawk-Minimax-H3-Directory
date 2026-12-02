@@ -234,6 +234,22 @@ class SecretListener(AgentHarness):
         heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
         self.assertIn("Kiti cheats at cards", heard)
 
+    async def test_stopping_then_starting_again_brings_her_back_as_she_was(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        self.say(chat, "Kiti broke my lamp.", "Of course she did.")
+        side = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()["id"]
+        await self.http.delete(f"/v1/agent/sessions/{chat}/listeners/Kiti")
+        self.assertEqual(self.agent.listeners_of(self.agent.get_session(chat)), [])
+        response = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Kiti", "draft": True})
+        self.assertEqual(response.status_code, 201, response.text)
+        kiti = self.agent.listeners_of(self.agent.get_session(chat))[0]
+        self.assertEqual(kiti["persona"], KITI, "her persona, not a new draft")
+        self.assertEqual(kiti["side_session"], side, "her one-on-one")
+        heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
+        self.assertIn("Kiti broke my lamp", heard, "what she overheard before")
+        self.assertNotIn("stepped into the chat", heard, "she has not joined")
+
     async def test_she_knows_the_scene_and_the_events_not_just_the_words(self):
         chat, rebel = await self.rebel_chat()
         session = self.agent.get_session(chat)

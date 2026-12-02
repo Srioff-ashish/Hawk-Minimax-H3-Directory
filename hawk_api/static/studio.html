@@ -6908,7 +6908,7 @@
         + `<div class="listen-context" data-context="${esc(l.name)}" hidden><textarea class="textarea" rows="6" maxlength="2000" placeholder="What ${esc(l.name)} already knows: who is who, where things stand, what happened before"></textarea><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn btn-sm" type="button" data-act="context-save" data-name="${esc(l.name)}">Save</button></div></div>`
         + item("alone", l.name, l.side_session ? "Open one-on-one" : "Talk one-on-one", "A chat with just you two. This chat stays as it is.")
         + item("join", l.name, "Bring into this chat", `With everything they heard and the one-on-one. Or write @${esc(l.name)} in a message.`)
-        + item("stop", l.name, "Stop listening", "The one-on-one chat stays")
+        + item("stop", l.name, "Stop listening", "They leave. Starting them again brings them back")
         + `<div class="listen-heard" data-heard="${esc(l.name)}" hidden></div>`).join("")
       + (session?.can_listen || []).filter(() => listeners.length < 2).map((n) => `<div class="listen-who">${esc(n)} is in the chat</div>`
         + item("relisten", n, "Back to listening", "Out of the chat, listening in secret again, with everything they heard")).join("")
@@ -6992,8 +6992,9 @@
         updateAgentHeader(await post(`/v1/agent/sessions/${chat}/cast/${encodeURIComponent(name)}/listen`, {}));
         toast(`${name} is listening again`, "In secret, with everything they heard. Write @" + name + " to include them.", "ok", 4500);
       } else if (button.dataset.act === "stop") {
+        if (!confirm(`Stop ${name} listening?\n\nThey leave this chat. Their one-on-one chat stays, and starting ${name} again brings them back with it.`)) return;
         updateAgentHeader(await api(path, { method: "DELETE" }));
-        toast(`${name} stopped listening`, "", "ok", 3000);
+        toast(`${name} stopped listening`, `Start ${name} again to bring them back as they were.`, "ok", 4500);
       }
     } catch (error) { toast("Could not do that", error.message, "bad"); }
   });
