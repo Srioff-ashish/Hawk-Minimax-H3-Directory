@@ -1223,6 +1223,15 @@ def create_app(settings: Settings | None = None, service: HawkService | None = N
     async def agent_listener_remove(session_id: str, name: str):
         return agent.remove_listener(session_id, name)
 
+    @app.get("/v1/agent/sessions/{session_id}/listeners/{name}/context", tags=["agent"])
+    async def agent_listener_context(session_id: str, name: str):
+        """What the listener already knew before listening: saved text, or a draft of the story so far."""
+        return agent.listener_context(session_id, name)
+
+    @app.put("/v1/agent/sessions/{session_id}/listeners/{name}/context", tags=["agent"])
+    async def agent_listener_context_set(session_id: str, name: str, body: dict):
+        return agent.set_listener_context(session_id, name, str(body.get("context") or ""))
+
     @app.get("/v1/agent/sessions/{session_id}/listeners/{name}/heard", tags=["agent"])
     async def agent_listener_heard(session_id: str, name: str):
         """What the listener has heard so far, as they would remember it: the scene, the events and the words."""

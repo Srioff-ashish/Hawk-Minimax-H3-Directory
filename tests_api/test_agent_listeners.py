@@ -204,6 +204,25 @@ class SecretListener(AgentHarness):
         self.assertEqual([l["name"] for l in self.agent.listeners_of(self.agent.get_session(chat))], ["Kiti"],
                          "checking changes nothing")
 
+    async def test_what_she_already_knew_is_drafted_from_the_story_and_remembered(self):
+        chat, _ = await self.rebel_chat()
+        session = self.agent.get_session(chat)
+        session["story"] = ["Rebel moved to Bandra.", "Rebel and the user started dating.", "They are at the pool."]
+        self.agent.store.save_session(session)
+        await self.add_kiti(chat)
+        draft = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/context")).json()
+        self.assertEqual(draft, {"context": "- Rebel moved to Bandra.\n- Rebel and the user started dating.\n- They are at the pool.",
+                                 "saved": False})
+        saved = await self.http.put(f"/v1/agent/sessions/{chat}/listeners/Kiti/context",
+                                    json={"context": "Kiti knows Rebel and the user started dating last month."})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        again = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/context")).json()
+        self.assertEqual(again, {"context": "Kiti knows Rebel and the user started dating last month.", "saved": True})
+        text = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
+        self.assertIn("What you already knew before you started listening:\nKiti knows Rebel and the user started dating", text)
+        side = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()
+        self.assertIn("started dating last month", side["cast"][0]["past"][0]["text"])
+
     async def test_saving_the_cast_keeps_the_listener(self):
         chat, _ = await self.rebel_chat()
         await self.add_kiti(chat)

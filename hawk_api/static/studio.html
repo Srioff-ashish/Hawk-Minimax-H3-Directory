@@ -532,6 +532,8 @@
   .listen-menu form button:hover { background: var(--brand); filter: brightness(1.08); }
   .listen-menu .listen-who { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 10px 2px; }
   .listen-menu form { display: flex; gap: 6px; padding: 6px 4px 2px; }
+  .listen-context { display: grid; gap: 6px; margin: 2px 4px; }
+  .listen-menu .listen-context button { background: var(--brand); color: #fff; padding: 6px 14px; font-weight: 600; display: inline-flex; }
   .listen-heard { white-space: pre-wrap; max-height: 240px; overflow: auto; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 2px 4px; }
   .side-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px dashed var(--line); }
   .side-bar b { color: var(--text); }
@@ -6903,6 +6905,8 @@
     const item = (act, name, title, hint) => `<button type="button" role="menuitem" data-act="${act}" data-name="${esc(name)}"><strong>${title}</strong><span>${hint}</span></button>`;
     const html = listeners.map((l) => `<div class="listen-who">🕵 ${esc(l.name)} is listening</div>`
         + item("heard", l.name, "What they heard", "The scene, what happened and what was said")
+        + item("context", l.name, "What they already knew", "Add what they knew before they started listening")
+        + `<div class="listen-context" data-context="${esc(l.name)}" hidden><textarea class="textarea" rows="6" maxlength="2000" placeholder="What ${esc(l.name)} already knows: who is who, where things stand, what happened before"></textarea><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn btn-sm" type="button" data-act="context-save" data-name="${esc(l.name)}">Save</button></div></div>`
         + item("alone", l.name, l.side_session ? "Open one-on-one" : "Talk one-on-one", "A chat with just you two. This chat stays as it is.")
         + item("join", l.name, "Bring into this chat", "With everything they heard and the one-on-one")
         + item("stop", l.name, "Stop listening", "The one-on-one chat stays")
@@ -6957,6 +6961,22 @@
         box.hidden = false; box.textContent = "Reading…";
         const heard = await api(`${path}/heard`);
         box.textContent = `${heard.lines} lines heard so far.\n\n${heard.text}`;
+        return;
+      }
+      if (button.dataset.act === "context" || button.dataset.act === "context-save") {
+        const box = [...$("listenMenu").querySelectorAll("[data-context]")].find((b) => b.dataset.context === name);
+        const area = box.querySelector("textarea");
+        if (button.dataset.act === "context") {
+          if (!box.hidden) { box.hidden = true; return; }
+          box.hidden = false; area.value = "Loading…"; area.disabled = true;
+          const got = await api(`${path}/context`);
+          area.value = got.context; area.disabled = false; area.focus();
+          if (!got.saved && got.context) toast("Drafted from the story so far", "Edit it, then Save.", "ok", 3500);
+          return;
+        }
+        updateAgentHeader(await api(`${path}/context`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ context: area.value }) }));
+        box.hidden = true;
+        toast(`${name} knows that now`, "It is part of what they remember, in the one-on-one and when they join.", "ok", 4000);
         return;
       }
       toggleListenMenu(false);

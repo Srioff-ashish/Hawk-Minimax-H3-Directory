@@ -567,6 +567,7 @@ def clean_story(beats) -> list[str]:
 MAX_LISTENERS = 2  # characters listening in secret to one chat
 LISTEN_LINES = 400  # lines of a chat a secret listener can have heard, newest kept
 LISTEN_SCENE = 4  # story beats that set the scene a listener walks into
+LISTEN_CONTEXT = 2000  # what the user says a listener already knew before listening
 LISTENER_DRAFT_PROMPT = """Write a roleplay persona for one character, using only what a chat says about them.
 Return JSON {"persona": "..."}: 80-160 words in plain prose, written about them in the third person. Say who they are,
 their age (always an adult; when the chat gives no age, pick one that fits what it says, never under 21), their looks,
@@ -1759,11 +1760,36 @@ class AgentService:
         names = " and ".join(display_name(m, i, len(cast)) for i, m in enumerate(cast)) or "the chat's character"
         head = (f"You were secretly listening in on the user and {names}. Nobody knew you were there: they do not know "
                 f"you heard any of this unless you choose to let it slip.\n")
+        if listener.get("context"):
+            head += "What you already knew before you started listening:\n" + str(listener["context"]).strip() + "\n"
         head += self._listen_scene(session, listener)
         lines = self._overheard_lines(session, listener)
         if not lines:
             return head + "Nothing has been said since you started listening."
         return await self._recall(session, head, lines, listener["name"])
+
+    def listener_context(self, session_id: str, name: str) -> dict:
+        """What the listener already knew before they started listening: what the user saved, or a draft of the
+        story so far for the user to edit (the newest beats that fit)."""
+        session = self.get_session(session_id)
+        listeners, index = self._listener(session, name)
+        saved = str(listeners[index].get("context") or "")
+        if saved:
+            return {"context": saved, "saved": True}
+        lines: list[str] = []
+        for beat in reversed(clean_story(session.get("story"))):
+            line = f"- {beat}"
+            if sum(len(l) + 1 for l in lines) + len(line) > LISTEN_CONTEXT:
+                break
+            lines.insert(0, line)
+        return {"context": "\n".join(lines), "saved": False}
+
+    def set_listener_context(self, session_id: str, name: str, text: str) -> dict:
+        session = self.get_session(session_id)
+        listeners, index = self._listener(session, name)
+        listeners[index]["context"] = str(text or "").strip()[:LISTEN_CONTEXT]
+        session["listeners"] = listeners
+        return self.public(self.store.save_session(session))
 
     async def listener_heard(self, session_id: str, name: str) -> dict:
         """What the listener would remember if they left now: for the user to check, nothing is changed."""
