@@ -29,8 +29,9 @@ class SecretListener(AgentHarness):
         if private_to:
             content["private_to"] = private_to
         self.agent.store.add_message(chat, "user", content)
-        if reply:
-            self.agent.store.add_message(chat, "assistant", {"say": reply, "actions": []})
+        if reply:  # the reply to a whisper is private too, as the chat stores it
+            self.agent.store.add_message(chat, "assistant", {"say": reply, "actions": [],
+                                                             **({"private_to": private_to} if private_to else {})})
 
     async def add_kiti(self, chat: str, **extra):
         return await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Kiti", "persona": KITI, **extra})
@@ -174,6 +175,31 @@ class SecretListener(AgentHarness):
         self.assertEqual(self.agent._whisper_target(session, "@Rebel a surprise for you"), rebel)
         self.assertEqual(self.agent._whisper_target(session, "@Kiti hi"), "", "the listener is not someone to whisper to")
         self.assertEqual(self.agent._whisper_target(session, "no at sign"), "")
+
+    async def test_she_knows_the_scene_and_the_events_not_just_the_words(self):
+        chat, rebel = await self.rebel_chat()
+        session = self.agent.get_session(chat)
+        session["story"] = ["Rebel and the user drove to Alibaug.", "They are swimming in the villa pool at night."]
+        self.agent.store.save_session(session)
+        await self.add_kiti(chat)
+        self.say(chat, "Race you to the deep end.", "You're on.")
+        self.agent.store.add_message(chat, "note", {"text": "Rebel lost her bikini top in the pool.", "kind": "canon", "speaker": "Rebel"})
+        self.say(chat, "@Rebel the ring is in my bag.", "Oh my god.", private_to=rebel)
+        self.agent.store.add_message(chat, "note", {"text": "The user plans to propose to Rebel.", "kind": "canon", "speaker": "Rebel"})
+        session = self.agent.get_session(chat)
+        session["story"] = session["story"] + ["Rebel lost her top in the pool."]
+        self.agent.store.save_session(session)
+
+        heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()
+        text = heard["text"]
+        self.assertIn("swimming in the villa pool", text, "the scene she walked into")
+        self.assertIn("What happened while you listened:\n- Rebel lost her top in the pool.", text)
+        self.assertIn("Rebel lost her bikini top in the pool.", text, "the event noted after what she heard")
+        self.assertNotIn("propose", text, "an event from a whisper stays private")
+        self.assertNotIn("ring is in my bag", text)
+        self.assertEqual(heard["lines"], 3)
+        self.assertEqual([l["name"] for l in self.agent.listeners_of(self.agent.get_session(chat))], ["Kiti"],
+                         "checking changes nothing")
 
     async def test_saving_the_cast_keeps_the_listener(self):
         chat, _ = await self.rebel_chat()

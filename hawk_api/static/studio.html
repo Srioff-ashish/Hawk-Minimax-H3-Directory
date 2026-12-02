@@ -6896,7 +6896,9 @@
     const html = listeners.map((l) => `<div class="listen-row"><span class="listen-name">🕵 ${esc(l.name)}</span>`
       + `<button class="btn btn-sm" type="button" data-listen-alone="${esc(l.name)}" title="A chat with just ${esc(l.name)} and you. They remember everything they overheard here.">${l.side_session ? "Open" : "Talk"} one-on-one</button>`
       + `<button class="btn btn-sm" type="button" data-listen-join="${esc(l.name)}" title="${esc(l.name)} joins this chat as one of the cast, with the one-on-one and what they overheard. Nobody here knows either.">Bring into this chat</button>`
-      + `<button class="btn btn-sm btn-ghost" type="button" data-listen-remove="${esc(l.name)}" title="Stop listening. A one-on-one chat stays where it is.">Stop</button></div>`).join("");
+      + `<button class="btn btn-sm btn-ghost" type="button" data-listen-heard="${esc(l.name)}" title="What ${esc(l.name)} has heard so far: the scene, what happened and what was said. Checking changes nothing.">What they heard</button>`
+      + `<button class="btn btn-sm btn-ghost" type="button" data-listen-remove="${esc(l.name)}" title="Stop listening. A one-on-one chat stays where it is.">Stop</button></div>`).join("")
+      + `<div class="hint" id="listenHeard" hidden style="white-space:pre-wrap;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px"></div>`;
     const list = $("agentListenerList");
     if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
     const side = session?.side_of;
@@ -6943,6 +6945,11 @@
         await openAgentSession(side.id);
       } else if (button.dataset.listenJoin) {
         await listenerJoin(chat, button.dataset.listenJoin);
+      } else if (button.dataset.listenHeard) {
+        const box = $("listenHeard");
+        box.hidden = false; box.textContent = "Reading…";
+        const heard = await api(`/v1/agent/sessions/${chat}/listeners/${encodeURIComponent(button.dataset.listenHeard)}/heard`);
+        box.textContent = `${heard.lines} lines heard so far.\n\n${heard.text}`;
       } else if (button.dataset.listenRemove) {
         updateAgentHeader(await api(`/v1/agent/sessions/${chat}/listeners/${encodeURIComponent(button.dataset.listenRemove)}`, { method: "DELETE" }));
       }

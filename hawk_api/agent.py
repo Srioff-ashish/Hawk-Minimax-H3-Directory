@@ -566,6 +566,7 @@ def clean_story(beats) -> list[str]:
 
 MAX_LISTENERS = 2  # characters listening in secret to one chat
 LISTEN_LINES = 400  # lines of a chat a secret listener can have heard, newest kept
+LISTEN_SCENE = 4  # story beats that set the scene a listener walks into
 LISTENER_DRAFT_PROMPT = """Write a roleplay persona for one character, using only what a chat says about them.
 Return JSON {"persona": "..."}: 80-160 words in plain prose, written about them in the third person. Say who they are,
 their age (always an adult; when the chat gives no age, pick one that fits what it says, never under 21), their looks,
@@ -1677,7 +1678,8 @@ class AgentService:
             raise RequestError(f"Write who {name} is, or draft it from this chat.")
         listener = {"id": uuid.uuid4().hex[:8], "name": name, "persona": persona,
                     "avatar_asset_id": self._check_avatar(avatar_asset_id) if avatar_asset_id else "",
-                    "since": self._last_message_id(session_id), "side_session": "", "at": _now()}
+                    "since": self._last_message_id(session_id), "side_session": "", "at": _now(),
+                    "scene": clean_story(session.get("story"))[-LISTEN_SCENE:]}
         session = self.get_session(session_id)
         session["listeners"] = self.listeners_of(session) + [listener]
         return self.public(self.store.save_session(session))
@@ -1694,10 +1696,35 @@ class AgentService:
         """The chat as the listener heard it since they started: a whisper is for one character, so they never hear
         it, and a forgotten message is gone for them too."""
         lines: list[str] = []
+        heard_last = True  # an event note follows the exchange it came from; one from a whisper stays private
         for message in self.store.messages(session["id"], after=int(listener.get("since") or 0)):
+            content = message["content"]
+            if message["role"] == "note" and content.get("kind") == "canon":
+                if heard_last and content.get("text"):
+                    who = f"{content['speaker']}: " if content.get("speaker") else ""
+                    lines.append(f"[What happened -- {who}{content['text']}]")
+                continue
+            if message["role"] in ("user", "assistant"):
+                heard_last = visible_to(message, listener["id"])
             if visible_to(message, listener["id"]):
                 lines.extend(self._script_lines(message, listener["id"]))
         return lines[-LISTEN_LINES:]
+
+    @staticmethod
+    def _listen_scene(session: dict, listener: dict) -> str:
+        """Where things stood when they started listening, and what the story has added since: a listener who
+        arrives mid-scene still knows they are at the pool."""
+        story = clean_story(session.get("story"))
+        before = listener.get("scene")
+        if not isinstance(before, list):  # listening began before scenes were kept: the latest beats set it
+            before = story[-LISTEN_SCENE:]
+        since = [beat for beat in story if beat not in before]
+        parts = []
+        if before:
+            parts.append("Where things stood when you started listening:\n" + "\n".join(f"- {b}" for b in before))
+        if since:
+            parts.append("What happened while you listened:\n" + "\n".join(f"- {b}" for b in since[-8:]))
+        return "\n".join(parts) + ("\n" if parts else "")
 
     @staticmethod
     def _overheard_from(session: dict) -> str:
@@ -1729,10 +1756,19 @@ class AgentService:
         names = " and ".join(display_name(m, i, len(cast)) for i, m in enumerate(cast)) or "the chat's character"
         head = (f"You were secretly listening in on the user and {names}. Nobody knew you were there: they do not know "
                 f"you heard any of this unless you choose to let it slip.\n")
+        head += self._listen_scene(session, listener)
         lines = self._overheard_lines(session, listener)
         if not lines:
-            return head + "You started listening, but nothing has been said since."
+            return head + "Nothing has been said since you started listening."
         return await self._recall(session, head, lines, listener["name"])
+
+    async def listener_heard(self, session_id: str, name: str) -> dict:
+        """What the listener would remember if they left now: for the user to check, nothing is changed."""
+        session = self.get_session(session_id)
+        listeners, index = self._listener(session, name)
+        listener = listeners[index]
+        return {"name": listener["name"], "lines": len(self._overheard_lines(session, listener)),
+                "text": await self._overheard(session, listener)}
 
     async def _one_on_one(self, side: dict, member: dict) -> str:
         """What the listener remembers of their one-on-one: their own memory of it if one was kept, and its words."""
