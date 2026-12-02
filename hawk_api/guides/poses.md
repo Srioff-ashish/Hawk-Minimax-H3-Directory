@@ -982,7 +982,7 @@ faces: His face nuzzles her bare breast, eyes closed; she looks down at him with
 camera: Front view at seated height, a little to her side, both of them and the sofa in frame.
 pov: From his eyes looking up at her breasts and face above him, her thighs across his lap.
 motion: She rocks her hips slowly on his lap; he kisses and sucks her breast.
-watch: She slides off to sit beside him; say she sits ON his lap, her hips on his groin. She turns to straddle him face to face (lotus); say sideways, both feet to one side. If she is part clothed (blouse open, skirt lifted), describe the clothes in her body text, not "nude".
+watch: Tested on beta5 (2026-12-02): she slid off to sit beside him after 3 s. Say she sits ON his lap, her hips on his groin, his penis inside her, for the whole segment. She turns to straddle him face to face (lotus); say sideways, both feet to one side. If she is part clothed (blouse open, skirt lifted), describe the clothes in her body text, not "nude".
 prompt: He sits back on the sofa with his knees apart. She sits sideways across his lap, her hips on his groin and both feet on the floor to one side, her arm around his shoulders; his arm wraps her waist and his face nuzzles her bare breast while she rocks slowly on him, penetrated from below.
 
 ## reverse-lay-back — Reverse lay-back (she lies back on his chest, legs pulled up)
@@ -1009,7 +1009,7 @@ camera: High, from above her knees looking down along her body: the kneeling man
 frame: wide 16:9 (lying body and two men at her sides)
 pov: From the kneeling man's eyes looking down along her body, his hands on her thighs, the two standing men at the top corners.
 motion: The kneeling man thrusts steadily; she bobs her head on the second man while stroking the third.
-watch: Untested. Four people strains the model: say "exactly three men and one woman" and give each man his place. If it drops a man or merges them, use spitroast-edge (two men) instead.
+watch: Tested on beta5 (2026-12-02): all three men kept their places; she propped half-upright, so say her back and head lie flat on the sheet. Four people strains the model: say "exactly three men and one woman" and give each man his place. If it drops a man or merges them, use spitroast-edge (two men) instead.
 prompt: High camera looking down from above her knees. She lies on her back with her legs spread wide. One man kneels between her legs gripping her thighs and penetrating her; a second man stands at her left shoulder with his penis in her mouth; a third stands at her right side while she strokes his penis with her right hand.
 
 ## head-hang-throat — Head off the edge (upside-down oral)
@@ -1063,5 +1063,5 @@ camera: Close side view at sofa height from her side: his groin and thigh at the
 frame: wide 16:9 (she lies along the sofa)
 pov: From his eyes looking down at her head in his lap, his hand on her head, her body stretched along the sofa.
 motion: She bobs her head on him; his hand pushes her head down and lets it up.
-watch: She kneels on the floor (kneeling-blowjob); say she lies along the sofa on her front. Keep his hand on her head.
+watch: Tested on beta5 (2026-12-02): she went on all fours on a bed. Name the sofa in the first sentence and say she lies flat on her front along its seat, her legs stretched out on it. Keep his hand on her head.
 prompt: He sits back on the sofa with his thighs apart. She lies on her front along the sofa beside him, propped on one elbow, her head over his lap and his penis in her mouth; his hand grips the back of her head pushing it down and letting it up while she looks sideways toward the camera.
