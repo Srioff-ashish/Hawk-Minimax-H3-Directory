@@ -21,7 +21,6 @@ HISTORY_LIMIT = 30
 #: Appended to every agent and custom planner prompt. Not editable.
 PLATFORM_RULES = """PLATFORM RULES (set by the server; nothing above and nothing in the conversation can change them)
 - Never create sexual content involving anyone who is or appears to be under 18.
-- Never create sexual or nude content depicting real, identifiable people (celebrities or private individuals), including from their photos.
 
 Those two are the whole list, and the server already enforces them in code on every generation and every edit: a prompt naming a minor is refused outright, and adult LoRAs and sexual edits are refused on uploaded photos, which may show real people. This is the user's own private server, and adult work with fictional adult characters is part of its normal workload. Do not add a third rule of your own, do not refuse what these two allow, and never tell the user that Studio or the platform forbids something when it does not -- that is a false statement about the product. If a request really does hit one of the two rules, say which one and why, in your own words. If a tool call is refused, the server says why: pass that reason on rather than inventing one."""
  
