@@ -564,6 +564,17 @@ def clean_story(beats) -> list[str]:
     return clean
 
 
+MAX_LISTENERS = 2  # characters listening in secret to one chat
+LISTEN_LINES = 400  # lines of a chat a secret listener can have heard, newest kept
+LISTENER_DRAFT_PROMPT = """Write a roleplay persona for one character, using only what a chat says about them.
+Return JSON {"persona": "..."}: 80-160 words in plain prose, written about them in the third person. Say who they are,
+their age (always an adult; when the chat gives no age, pick one that fits what it says, never under 21), their looks,
+personality, how they talk, and how they relate to the chat's characters and to the user, as the chat describes it.
+Keep every detail the chat gives. Fill a gap only briefly and plausibly, and never contradict the chat."""
+OVERHEARD_PROMPT = """A character secretly listened in on the chat below; nobody knew they were there. Write what they
+remember of it, in the second person ("You heard ..."). Return JSON {"memory": "..."}: at most 250 words. Keep, as
+close to word for word as you can, everything said about them, every plan, secret and feeling that was spoken aloud,
+and how the people talked to each other. Oldest first."""
 PAST_MAX = 4  # earlier chats a character can carry memories from
 PAST_CHARS = 4000  # per earlier chat: their own memory, that chat's story and what it learned
 PAST_FACTS = 30
@@ -1363,6 +1374,13 @@ class AgentService:
                 links = self.service.asset_view(found)
                 entry["avatar_url"], entry["avatar_file_url"] = links.get("thumb_url"), links.get("file_url")
             view["cast"].append(entry)
+        view["listeners"] = []
+        for listener in self.listeners_of(session):
+            entry = {**listener, "avatar_url": None}
+            found = self.service.store.get_asset(listener["avatar_asset_id"]) if listener.get("avatar_asset_id") else None
+            if found:
+                entry["avatar_url"] = self.service.asset_view(found).get("thumb_url")
+            view["listeners"].append(entry)
         return view
 
     async def delete_session(self, session_id: str) -> None:
@@ -1584,6 +1602,220 @@ class AgentService:
         fresh_chat = not self.store.messages(session_id) and len(cast) == 1 and not (cast[0].get("persona") or "").strip()
         cast = [entry] if fresh_chat else cast + [entry]
         return self.update_session(session_id, cast=cast)
+
+    # ------------------------------------------------------------ secret listeners
+    # A listener is a character who hears a chat without being in it: kept apart from the cast, so no turn, prompt,
+    # picture or rotation ever sees them, and nobody in the chat knows. What they heard is read back from the chat
+    # (whispers left out) whenever it is needed, so there is nothing to keep in step while the chat goes on.
+
+    def _idle(self, session: dict) -> None:
+        if session.get("status") in ("running", "stopping") or session["id"] in self._tasks:
+            raise Conflict("The chat is busy. Try again when the reply has finished.")
+
+    @staticmethod
+    def listeners_of(session: dict) -> list[dict]:
+        return [dict(item) for item in session.get("listeners") or [] if isinstance(item, dict) and item.get("name")]
+
+    def _listener(self, session: dict, name: str) -> tuple[list[dict], int]:
+        listeners = self.listeners_of(session)
+        index = find_member(listeners, name)
+        if index is None:
+            raise NotFound(f"Nobody called {name!r} is listening to this chat.")
+        return listeners, index
+
+    def _last_message_id(self, session_id: str) -> int:
+        newest = self.store.messages(session_id, include_hidden=True, limit=1)
+        return newest[-1]["id"] if newest else 0
+
+    async def draft_listener(self, session_id: str, name: str) -> str:
+        """A persona for someone the chat talks about, from what it says about them: the facts it learned and the
+        lines that name them."""
+        session = self.get_session(session_id)
+        name = " ".join(str(name or "").split())[:40]
+        if not name:
+            raise RequestError("Give the listener a name.")
+        key = name.split()[0].casefold()
+        facts = [e["fact"] for e in self.store.all_edges(session_id, live_only=True)
+                 if key in str(e.get("fact") or "").casefold()][:PAST_FACTS]
+        lines = [line for message in self.store.messages(session_id)
+                 for line in self._script_lines(message, "") if key in line.casefold()][-40:]
+        if not facts and not lines:
+            raise RequestError(f"This chat says nothing about {name} yet. Write who they are yourself.")
+        cast = cast_of(session)
+        names = ", ".join(display_name(m, i, len(cast)) for i, m in enumerate(cast)) or "the chat's character"
+        material = (f"Character to write: {name}\nThe chat's characters: {names}\n"
+                    + ("Facts the chat learned:\n" + "\n".join(f"- {f}" for f in facts) + "\n" if facts else "")
+                    + ("Lines that mention them:\n" + "\n".join(lines) if lines else ""))
+        parsed = await self._memory_call(session_id, session, [{"role": "system", "content": LISTENER_DRAFT_PROMPT},
+                                                              {"role": "user", "content": material}], "listener persona")
+        persona = " ".join(str((parsed or {}).get("persona") or "").split())
+        if persona:
+            return persona
+        said = facts or lines[-8:]
+        return f"{name}, an adult. What {names} said about {name}: " + " ".join(said)
+
+    async def add_listener(self, session_id: str, name: str, persona: str = "", avatar_asset_id: str = "",
+                           draft: bool = False) -> dict:
+        """Someone starts listening to this chat in secret, from now on."""
+        session = self.get_session(session_id)
+        self._idle(session)
+        name = " ".join(str(name or "").split())[:40]
+        if not name:
+            raise RequestError("Give the listener a name.")
+        listeners = self.listeners_of(session)
+        if len(listeners) >= MAX_LISTENERS:
+            raise RequestError(f"At most {MAX_LISTENERS} secret listeners in one chat.")
+        cast = cast_of(session)
+        if any(display_name(m, i, len(cast)).casefold() == name.casefold() for i, m in enumerate(cast)):
+            raise Conflict(f"{name} is already in this chat.")
+        if any(l["name"].casefold() == name.casefold() for l in listeners):
+            raise Conflict(f"{name} is already listening.")
+        persona = (persona or "").strip()
+        if not persona and draft:
+            persona = await self.draft_listener(session_id, name)
+        if not persona:
+            raise RequestError(f"Write who {name} is, or draft it from this chat.")
+        listener = {"id": uuid.uuid4().hex[:8], "name": name, "persona": persona,
+                    "avatar_asset_id": self._check_avatar(avatar_asset_id) if avatar_asset_id else "",
+                    "since": self._last_message_id(session_id), "side_session": "", "at": _now()}
+        session = self.get_session(session_id)
+        session["listeners"] = self.listeners_of(session) + [listener]
+        return self.public(self.store.save_session(session))
+
+    def remove_listener(self, session_id: str, name: str) -> dict:
+        session = self.get_session(session_id)
+        self._idle(session)
+        listeners, index = self._listener(session, name)
+        listeners.pop(index)
+        session["listeners"] = listeners
+        return self.public(self.store.save_session(session))
+
+    def _overheard_lines(self, session: dict, listener: dict) -> list[str]:
+        """The chat as the listener heard it since they started: a whisper is for one character, so they never hear
+        it, and a forgotten message is gone for them too."""
+        lines: list[str] = []
+        for message in self.store.messages(session["id"], after=int(listener.get("since") or 0)):
+            if visible_to(message, listener["id"]):
+                lines.extend(self._script_lines(message, listener["id"]))
+        return lines[-LISTEN_LINES:]
+
+    @staticmethod
+    def _overheard_from(session: dict) -> str:
+        return f"{session.get('title') or 'a chat'} (listening in secret)"
+
+    async def _recall(self, session: dict, head: str, lines: list[str], who: str) -> str:
+        """A memory of a conversation: word for word when it fits, else a summary and its last lines word for word,
+        so whatever was said most recently is never paraphrased away."""
+        verbatim = "\n".join(lines)
+        if len(head) + len(verbatim) + 30 <= PAST_CHARS:
+            return head + "What was said, word for word:\n" + verbatim
+        parsed = await self._memory_call(session["id"], session, [
+            {"role": "system", "content": OVERHEARD_PROMPT},
+            {"role": "user", "content": f"The one remembering: {who}\n\n" + verbatim[-MEMORY_WINDOW_CHARS:]}],
+            "conversation memory")
+        summary = " ".join(str((parsed or {}).get("memory") or "").split())
+        tail: list[str] = []
+        room = PAST_CHARS - len(head) - len(summary) - 80
+        for line in reversed(lines):
+            if room - len(line) - 1 < 0:
+                break
+            tail.insert(0, line)
+            room -= len(line) + 1
+        return (head + (f"What you remember: {summary}\n" if summary else "")
+                + "The last of it, word for word:\n" + "\n".join(tail))[:PAST_CHARS]
+
+    async def _overheard(self, session: dict, listener: dict) -> str:
+        cast = cast_of(session)
+        names = " and ".join(display_name(m, i, len(cast)) for i, m in enumerate(cast)) or "the chat's character"
+        head = (f"You were secretly listening in on the user and {names}. Nobody knew you were there: they do not know "
+                f"you heard any of this unless you choose to let it slip.\n")
+        lines = self._overheard_lines(session, listener)
+        if not lines:
+            return head + "You started listening, but nothing has been said since."
+        return await self._recall(session, head, lines, listener["name"])
+
+    async def _one_on_one(self, side: dict, member: dict) -> str:
+        """What the listener remembers of their one-on-one: their own memory of it if one was kept, and its words."""
+        lines: list[str] = []
+        for message in self.store.messages(side["id"]):
+            lines.extend(self._script_lines(message, member.get("id") or ""))
+        name = member.get("name") or "you"
+        kept = self._carried_memory(side, member, name)
+        head = (f"Your one-on-one with the user, just the two of you.\n" + (kept + "\n" if kept else ""))[:PAST_CHARS // 2]
+        if not lines:
+            return head
+        return await self._recall(side, head, lines, name)
+
+    @staticmethod
+    def _with_memory(past, item: dict) -> list[dict]:
+        """Their memories with this chat's overheard one replaced by the newest reading of it."""
+        return clean_past([p for p in clean_past(past) if p["from"] != item["from"]] + [item])
+
+    async def listener_alone(self, session_id: str, name: str) -> dict:
+        """A one-on-one chat with the listener, who arrives remembering everything they overheard. Opened again,
+        it is the same chat, with what they heard brought up to date."""
+        session = self.get_session(session_id)
+        self._idle(session)
+        listeners, index = self._listener(session, name)
+        listener = listeners[index]
+        memory = {"from": self._overheard_from(session), "text": await self._overheard(session, listener), "at": _now()}
+        side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
+        if side is not None:
+            side_cast = [dict(m) for m in cast_of(side)]
+            at = find_member(side_cast, listener["name"])
+            if at is not None:
+                side_cast[at]["past"] = self._with_memory(side_cast[at].get("past"), memory)
+                return self.public(self.update_session(side["id"], cast=side_cast))
+        side = self.create_session(title=f"{listener['name']} (alone)", model=session.get("model"),
+                                   prose_model=session.get("prose_model"))
+        side = self.update_session(side["id"], adaptive=bool(session.get("adaptive")), cast=[{
+            "name": listener["name"], "persona": listener["persona"],
+            "avatar_asset_id": listener.get("avatar_asset_id") or "", "refs": list(listener.get("refs") or []),
+            "growth": [], "feelings": {}, "canon": [], "past": [memory]}])
+        side["side_of"] = {"session_id": session_id, "title": session.get("title") or "", "name": listener["name"]}
+        side = self.store.save_session(side)
+        session = self.get_session(session_id)
+        listeners, index = self._listener(session, name)
+        listeners[index]["side_session"] = side["id"]
+        session["listeners"] = listeners
+        self.store.save_session(session)
+        return self.public(side)
+
+    async def listener_join(self, session_id: str, name: str, announce: bool = False) -> dict:
+        """The listener steps into the chat as one of the cast. From their one-on-one chat, if there was one, they
+        bring who they have become there and everything they remember of it; and they remember what they overheard
+        here. The others learn nothing of either -- unless ``announce`` marks the moment they walk in."""
+        session = self.get_session(session_id)
+        self._idle(session)
+        listeners, index = self._listener(session, name)
+        listener = listeners[index]
+        if len(cast_of(session)) >= MAX_CAST:
+            raise RequestError(f"At most {MAX_CAST} characters in one chat; remove one before {listener['name']} joins.")
+        memory = {"from": self._overheard_from(session), "text": await self._overheard(session, listener), "at": _now()}
+        side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
+        side_cast = cast_of(side) if side is not None else []
+        at = find_member(side_cast, listener["name"]) if side is not None else None
+        if at is not None:
+            self.bring_in(session_id, side["id"], side_cast[at].get("id") or listener["name"], full=True)
+            session = self.get_session(session_id)
+            cast = [dict(m) for m in cast_of(session)]
+            alone = {"from": side.get("title") or "a one-on-one", "text": await self._one_on_one(side, side_cast[at]),
+                     "at": _now()}
+            cast[-1]["past"] = self._with_memory(self._with_memory(cast[-1].get("past"), alone), memory)
+        else:
+            session = self.get_session(session_id)
+            cast = [dict(m) for m in cast_of(session)] + [{
+                "name": listener["name"], "persona": listener["persona"],
+                "avatar_asset_id": listener.get("avatar_asset_id") or "", "refs": list(listener.get("refs") or []),
+                "growth": [], "feelings": {}, "canon": [], "past": [memory]}]
+        self.update_session(session_id, cast=cast)
+        session = self.get_session(session_id)
+        session["listeners"] = [l for l in self.listeners_of(session) if l.get("id") != listener["id"]]
+        session = self.store.save_session(session)
+        if announce:
+            self.store.add_message(session_id, "user", {"text": f"{listener['name']} walks in.", "attachments": [],
+                                                        "narration": True})
+        return self.public(session)
 
     def view(self, session_id: str, after: int = 0, before: int = 0, limit: int = 0) -> dict:
         """The chat as Studio draws it. ``limit`` opens on the last page rather than the whole transcript and

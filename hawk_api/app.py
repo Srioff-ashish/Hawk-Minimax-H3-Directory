@@ -1207,6 +1207,33 @@ def create_app(settings: Settings | None = None, service: HawkService | None = N
             raise RequestError("Give from_session and member.")
         return agent.public(agent.bring_in(session_id, from_session, member, full=bool(body.get("full"))))
 
+    @app.post("/v1/agent/sessions/{session_id}/listeners", tags=["agent"], status_code=201)
+    async def agent_listener_add(session_id: str, body: dict):
+        """Someone listens to this chat in secret: never in a turn, a prompt or a picture, and nobody knows. Give
+        name and persona, or draft=true to write the persona from what the chat says about them."""
+        return await agent.add_listener(session_id, str(body.get("name") or ""), str(body.get("persona") or ""),
+                                        str(body.get("avatar_asset_id") or ""), draft=bool(body.get("draft")))
+
+    @app.post("/v1/agent/sessions/{session_id}/listeners/draft", tags=["agent"])
+    async def agent_listener_draft(session_id: str, body: dict):
+        """A persona for someone this chat talks about, from what it says about them, to edit before adding."""
+        return {"persona": await agent.draft_listener(session_id, str(body.get("name") or ""))}
+
+    @app.delete("/v1/agent/sessions/{session_id}/listeners/{name}", tags=["agent"])
+    async def agent_listener_remove(session_id: str, name: str):
+        return agent.remove_listener(session_id, name)
+
+    @app.post("/v1/agent/sessions/{session_id}/listeners/{name}/alone", tags=["agent"])
+    async def agent_listener_alone(session_id: str, name: str):
+        """A one-on-one chat with the listener, who remembers everything they overheard (the same chat each time)."""
+        return await agent.listener_alone(session_id, name)
+
+    @app.post("/v1/agent/sessions/{session_id}/listeners/{name}/join", tags=["agent"])
+    async def agent_listener_join(session_id: str, name: str, body: dict | None = None):
+        """The listener joins the cast, with their one-on-one chat and what they overheard; announce=true adds
+        "<name> walks in." to the chat."""
+        return await agent.listener_join(session_id, name, announce=bool((body or {}).get("announce")))
+
     @app.delete("/v1/agent/sessions/{session_id}", tags=["agent"])
     async def agent_delete(session_id: str):
         await agent.delete_session(session_id)

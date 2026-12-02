@@ -1,0 +1,176 @@
+"""Secret listeners: Kiti hears the user and Rebel talk without anyone knowing, has a one-on-one with the user that
+starts from what she heard, then steps into Rebel's chat.
+
+python -m unittest discover -s tests_api -p 'test_agent_listeners.py'
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from hawk_api.agent import cast_of  # noqa: E402
+from test_agent import AgentHarness  # noqa: E402
+
+KITI = "Kiti, 24, Rebel's best friend from college: sharp-tongued, flirty, jealous of Rebel."
+
+
+class SecretListener(AgentHarness):
+    async def rebel_chat(self) -> tuple[str, str]:
+        chat = await self.new_chat(persona="Rebel, 25, a tattoo artist.", name="Rebel")
+        return chat, cast_of(self.agent.get_session(chat))[0]["id"]
+
+    def say(self, chat: str, user: str, reply: str = "", private_to: str = "") -> None:
+        content = {"text": user, "attachments": []}
+        if private_to:
+            content["private_to"] = private_to
+        self.agent.store.add_message(chat, "user", content)
+        if reply:
+            self.agent.store.add_message(chat, "assistant", {"say": reply, "actions": []})
+
+    async def add_kiti(self, chat: str, **extra):
+        return await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Kiti", "persona": KITI, **extra})
+
+    async def test_she_hears_from_now_on_but_nobody_in_the_chat_knows(self):
+        chat, rebel = await self.rebel_chat()
+        self.say(chat, "Before she was listening.", "Old news.")
+        response = await self.add_kiti(chat)
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual([l["name"] for l in response.json()["listeners"]], ["Kiti"])
+        self.say(chat, "Tell me about Kiti.", "Kiti? She's cute but she gets jealous of me.")
+        self.say(chat, "@Rebel I like you more than her.", private_to=rebel)
+
+        session = self.agent.get_session(chat)
+        self.assertEqual([m["name"] for m in cast_of(session)], ["Rebel"], "not in the cast")
+        self.assertNotIn("Kiti, 24", self.agent._cast_text(session, cast_of(session)))
+        self.assertNotIn("Kiti, 24", self.agent._memory_text(session))
+        people = (await self.http.get("/v1/people")).json()["people"]
+        self.assertNotIn("Kiti", [p["name"] for p in people], "not offered to other chats either")
+
+        heard = "\n".join(self.agent._overheard_lines(session, self.agent.listeners_of(session)[0]))
+        self.assertIn("she gets jealous of me", heard)
+        self.assertNotIn("Old news", heard, "only from when she started listening")
+        self.assertNotIn("I like you more", heard, "a whisper is for Rebel alone")
+
+    async def test_one_on_one_starts_from_what_she_heard_and_is_the_same_chat_next_time(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        self.say(chat, "Is Kiti single?", "Yes, and she has a crush on you, don't tell her I said so.")
+        response = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")
+        self.assertEqual(response.status_code, 200, response.text)
+        side = response.json()
+        self.assertEqual([m["name"] for m in side["cast"]], ["Kiti"])
+        self.assertEqual(side["side_of"], {"session_id": chat, "title": self.agent.get_session(chat)["title"], "name": "Kiti"})
+        past = side["cast"][0]["past"]
+        self.assertEqual(len(past), 1)
+        self.assertIn("she has a crush on you", past[0]["text"])
+        self.assertIn("do not know you heard", past[0]["text"])
+        self.assertIn("she has a crush on you", self.agent._memory_text(self.agent.get_session(side["id"])),
+                      "the one-on-one's prompts carry it")
+        self.assertEqual(self.agent.listeners_of(self.agent.get_session(chat))[0]["side_session"], side["id"])
+
+        self.say(chat, "What does Kiti drink?", "Cheap rum, always.")
+        again = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()
+        self.assertEqual(again["id"], side["id"], "the same one-on-one")
+        self.assertEqual(len(again["cast"][0]["past"]), 1, "the overheard memory is replaced, not stacked")
+        self.assertIn("Cheap rum", again["cast"][0]["past"][0]["text"])
+
+    async def test_she_joins_with_the_one_on_one_and_what_she_heard(self):
+        chat, rebel = await self.rebel_chat()
+        await self.add_kiti(chat)
+        self.say(chat, "Kiti is coming over later.", "Ugh, fine.")
+        side = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()["id"]
+        self.say(side, "Just us now.", "I know what Rebel said about me.")
+        kept = self.agent.get_session(side)
+        kept["cast"][0]["growth"] = ["Teases the user about Rebel."]
+        kept["cast"][0]["feelings"] = {"user": ["wants him for herself"]}
+        self.agent.store.save_session(kept)
+        self.say(chat, "Last thing before she walks in.", "Shh.")
+
+        response = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/join", json={"announce": True})
+        self.assertEqual(response.status_code, 200, response.text)
+        session = self.agent.get_session(chat)
+        self.assertEqual([m["name"] for m in session["cast"]], ["Rebel", "Kiti"])
+        self.assertEqual(self.agent.listeners_of(session), [])
+        kiti = session["cast"][1]
+        self.assertEqual(kiti["growth"], ["Teases the user about Rebel."], "who she became one-on-one")
+        self.assertEqual(kiti["feelings"]["user"], ["wants him for herself"])
+        memories = "\n".join(p["text"] for p in kiti["past"])
+        self.assertIn("Last thing before she walks in", memories, "what she heard, up to the moment she joined")
+        self.assertIn("I know what Rebel said about me", memories, "the one-on-one")
+        self.assertEqual(sum("listening in secret" in p["from"] for p in kiti["past"]), 1)
+        self.assertEqual(sum(p["from"] == "Kiti (alone)" for p in kiti["past"]), 1, "the one-on-one once, not twice")
+        self.assertNotIn("Ugh, fine", self.agent._memory_text(session, viewer=rebel), "Rebel knows none of it")
+        last = self.agent.store.messages(chat)[-1]
+        self.assertEqual(last["content"], {"text": "Kiti walks in.", "attachments": [], "narration": True})
+
+    async def test_without_a_one_on_one_she_joins_with_what_she_heard(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        self.say(chat, "Kiti owes me money.", "She always does.")
+        response = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/join")
+        self.assertEqual(response.status_code, 200, response.text)
+        kiti = self.agent.get_session(chat)["cast"][1]
+        self.assertEqual(kiti["persona"], KITI)
+        self.assertIn("She always does.", kiti["past"][0]["text"])
+        self.assertNotEqual(self.agent.store.messages(chat)[-1]["content"].get("text"), "Kiti walks in.", "quiet by default")
+
+    async def test_a_long_chat_is_summarised_but_its_end_is_kept_word_for_word(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        for n in range(60):
+            self.say(chat, f"Question {n} about the party and who is coming.", f"Answer {n}: everyone, and Kiti too.")
+        self.atlas.reply = lambda body: json.dumps({"memory": "You heard them plan a party you were invited to."})
+        side = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")).json()
+        text = side["cast"][0]["past"][0]["text"]
+        self.assertIn("plan a party", text)
+        self.assertIn("Answer 59: everyone, and Kiti too.", text)
+        self.assertLessEqual(len(text), 4000)
+
+    async def test_a_persona_is_drafted_from_what_the_chat_says(self):
+        chat, _ = await self.rebel_chat()
+        self.say(chat, "Who is Kiti?", "Kiti is my college friend, 24, red hair, never shuts up.")
+        self.atlas.reply = lambda body: json.dumps({"persona": "Kiti, 24, Rebel's red-haired college friend."})
+        drafted = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/draft", json={"name": "Kiti"})
+        self.assertEqual(drafted.json(), {"persona": "Kiti, 24, Rebel's red-haired college friend."})
+        prompt = self.atlas.requests[-1]["messages"][1]["content"]
+        self.assertIn("never shuts up", prompt)
+
+        self.atlas.reply = lambda body: "no json here"
+        fallback = (await self.http.post(f"/v1/agent/sessions/{chat}/listeners/draft", json={"name": "Kiti"})).json()
+        self.assertIn("red hair", fallback["persona"])
+
+        added = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Kiti", "draft": True})
+        self.assertEqual(added.status_code, 201, added.text)
+        nobody = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/draft", json={"name": "Zara"})
+        self.assertEqual(nobody.status_code, 422, "the chat never mentioned her")
+
+    async def test_limits(self):
+        chat, _ = await self.rebel_chat()
+        self.assertEqual((await self.add_kiti(chat)).status_code, 201)
+        self.assertEqual((await self.add_kiti(chat)).status_code, 409, "already listening")
+        same = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Rebel", "persona": "x"})
+        self.assertEqual(same.status_code, 409, "already in the chat")
+        empty = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Zara"})
+        self.assertEqual(empty.status_code, 422, "needs a persona or a draft")
+        await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Zara", "persona": "Zara."})
+        third = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Mira", "persona": "Mira."})
+        self.assertEqual(third.status_code, 422)
+        gone = await self.http.delete(f"/v1/agent/sessions/{chat}/listeners/Zara")
+        self.assertEqual([l["name"] for l in gone.json()["listeners"]], ["Kiti"])
+        missing = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Zara/alone")
+        self.assertEqual(missing.status_code, 404)
+
+    async def test_saving_the_cast_keeps_the_listener(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        await self.http.patch(f"/v1/agent/sessions/{chat}", json={"cast": [{"name": "Rebel", "persona": "Rebel, 25."}]})
+        self.assertEqual([l["name"] for l in self.agent.listeners_of(self.agent.get_session(chat))], ["Kiti"])
+
+
+if __name__ == "__main__":
+    unittest.main()
