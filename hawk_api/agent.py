@@ -1673,7 +1673,10 @@ class AgentService:
             raise Conflict(f"{name} is already listening.")
         persona = (persona or "").strip()
         if not persona and draft:
-            persona = await self.draft_listener(session_id, name)
+            try:
+                persona = await self.draft_listener(session_id, name)
+            except RequestError:  # the chat never mentioned them: they become who they are from what they hear
+                persona = f"{name}, an adult."
         if not persona:
             raise RequestError(f"Write who {name} is, or draft it from this chat.")
         listener = {"id": uuid.uuid4().hex[:8], "name": name, "persona": persona,

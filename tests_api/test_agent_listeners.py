@@ -147,6 +147,9 @@ class SecretListener(AgentHarness):
 
         added = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Kiti", "draft": True})
         self.assertEqual(added.status_code, 201, added.text)
+        unknown = await self.http.post(f"/v1/agent/sessions/{chat}/listeners", json={"name": "Zara", "draft": True})
+        self.assertEqual(unknown.status_code, 201, "a name alone is enough to start")
+        self.assertEqual(unknown.json()["listeners"][1]["persona"], "Zara, an adult.")
         nobody = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/draft", json={"name": "Zara"})
         self.assertEqual(nobody.status_code, 422, "the chat never mentioned her")
 
