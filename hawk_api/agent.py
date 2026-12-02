@@ -1901,10 +1901,13 @@ class AgentService:
         return session
 
     def _whisper_target(self, session: dict, text: str) -> str:
-        """With whispers on, "@Name ..." at the start of a message is private to that character (its id)."""
+        """With whispers on, "@Name ..." at the start of a message is private to that character (its id). While
+        someone listens in secret it always is, even with one character: "@Rebel ..." is the user keeping it from
+        whoever might be listening, and a secret listener must never hear it."""
         cast = cast_of(session)
         match = re.match(r"\s*@([\w'-]+)", text or "")
-        if not session.get("whispers") or len(cast) < 2 or not match:
+        listening = bool(self.listeners_of(session))
+        if not match or not (listening or (session.get("whispers") and len(cast) >= 2)):
             return ""
         index = find_member(cast, match.group(1))
         return cast[index]["id"] if index is not None else ""

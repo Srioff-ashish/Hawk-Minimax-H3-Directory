@@ -165,6 +165,16 @@ class SecretListener(AgentHarness):
         missing = await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Zara/alone")
         self.assertEqual(missing.status_code, 404)
 
+    async def test_with_someone_listening_an_at_name_message_is_always_a_whisper(self):
+        chat, rebel = await self.rebel_chat()
+        session = self.agent.get_session(chat)
+        self.assertEqual(self.agent._whisper_target(session, "@Rebel a surprise for you"), "", "one character, whispers off")
+        await self.add_kiti(chat)
+        session = self.agent.get_session(chat)
+        self.assertEqual(self.agent._whisper_target(session, "@Rebel a surprise for you"), rebel)
+        self.assertEqual(self.agent._whisper_target(session, "@Kiti hi"), "", "the listener is not someone to whisper to")
+        self.assertEqual(self.agent._whisper_target(session, "no at sign"), "")
+
     async def test_saving_the_cast_keeps_the_listener(self):
         chat, _ = await self.rebel_chat()
         await self.add_kiti(chat)
