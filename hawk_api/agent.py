@@ -1802,8 +1802,16 @@ class AgentService:
         session = self.get_session(session_id)
         listeners, index = self._listener(session, name)
         listener = listeners[index]
+        alone = ""
+        side = self.store.get_session(listener.get("side_session") or "") if listener.get("side_session") else None
+        if side is not None:
+            side_cast = cast_of(side)
+            at = find_member(side_cast, listener["name"])
+            if at is not None:
+                alone = await self._one_on_one(side, side_cast[at])
         return {"name": listener["name"], "lines": len(self._overheard_lines(session, listener)),
-                "text": await self._overheard(session, listener)}
+                "text": await self._overheard(session, listener), "alone": alone,
+                "alone_title": (side or {}).get("title", "")}
 
     async def _one_on_one(self, side: dict, member: dict) -> str:
         """What the listener remembers of their one-on-one: their own memory of it if one was kept, and its words."""

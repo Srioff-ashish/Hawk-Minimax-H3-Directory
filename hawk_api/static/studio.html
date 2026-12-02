@@ -6903,7 +6903,7 @@
     const listeners = session?.listeners || [];
     const item = (act, name, title, hint) => `<button type="button" role="menuitem" data-act="${act}" data-name="${esc(name)}"><strong>${title}</strong><span>${hint}</span></button>`;
     const html = listeners.map((l) => `<div class="listen-who">🕵 ${esc(l.name)} is listening</div>`
-        + item("heard", l.name, "What they heard", "The scene, what happened and what was said")
+        + item("heard", l.name, "What they heard", "The scene, what happened, what was said, and the one-on-one")
         + item("context", l.name, "What they already knew", "Add what they knew before they started listening")
         + `<div class="listen-context" data-context="${esc(l.name)}" hidden><textarea class="textarea" rows="6" maxlength="2000" placeholder="What ${esc(l.name)} already knows: who is who, where things stand, what happened before"></textarea><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn btn-sm" type="button" data-act="context-save" data-name="${esc(l.name)}">Save</button></div></div>`
         + item("alone", l.name, l.side_session ? "Open one-on-one" : "Talk one-on-one", "A chat with just you two. This chat stays as it is.")
@@ -6961,7 +6961,8 @@
         if (!box.hidden) { box.hidden = true; return; }
         box.hidden = false; box.textContent = "Reading…";
         const heard = await api(`${path}/heard`);
-        box.textContent = `${heard.lines} lines heard so far.\n\n${heard.text}`;
+        box.textContent = `${heard.lines} lines heard so far.\n\n${heard.text}`
+          + (heard.alone ? `\n\n— From the one-on-one (“${heard.alone_title || "alone"}”) —\n${heard.alone}` : "\n\n(No one-on-one yet.)");
         return;
       }
       if (button.dataset.act === "context" || button.dataset.act === "context-save") {

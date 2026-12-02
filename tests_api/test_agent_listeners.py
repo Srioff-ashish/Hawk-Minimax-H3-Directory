@@ -215,6 +215,9 @@ class SecretListener(AgentHarness):
         self.say(chat, "Anyway, she owes me money.")
         heard = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["text"]
         self.assertIn("Kiti is late again", heard, "what she heard before joining")
+        self.say(side, "Our secret, ok?", "Always.")
+        alone = (await self.http.get(f"/v1/agent/sessions/{chat}/listeners/Kiti/heard")).json()["alone"]
+        self.assertIn("Our secret, ok?", alone, "what she brings from the one-on-one is shown too")
         self.assertIn("she owes me money", heard, "and from now on")
         self.assertEqual(response.json()["can_listen"], [])
         self.assertEqual((await self.http.post(f"/v1/agent/sessions/{chat}/cast/Rebel/listen")).status_code, 422)
