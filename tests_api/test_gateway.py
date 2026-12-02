@@ -380,7 +380,7 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(listing["positions"]), listing["total"])
         self.assertIn("Two men", listing["groups"])
         found = (await self.http.get("/v1/poses", params={"q": "spit roast"})).json()["positions"]
-        self.assertEqual([p["key"] for p in found], ["spitroast-edge"])
+        self.assertEqual([p["key"] for p in found], ["spitroast-edge", "spitroast-lying-three"])
         self.assertEqual(found[0]["status"], "good")
         one = await self.http.get("/v1/poses/spitroast-edge")
         self.assertEqual(one.status_code, 200)

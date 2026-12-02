@@ -971,3 +971,97 @@ pov: From his eyes on his back looking at her back and her buttocks spread in hi
 motion: She bounces up and down on him in short strokes while his hands lift and drop her buttocks; her raised legs bob with each stroke.
 watch: Her feet drop back to the bed and it becomes plain reverse cowgirl; say both legs stay raised and spread in the air for the whole segment. She turns to face him; say "facing his feet, her back to his face". His body vanishes under her; say his thighs show at the bottom corners and his hands grip her buttocks. State vaginal or anal in the same sentence.
 prompt: Low angle from between his spread thighs at the foot of the bed. He lies on his back. She sits on his groin facing his feet, her back to his face, leaning slightly back with her hands on his chest, both legs lifted off the bed and spread wide in a V in the air; his hands grip and spread her buttocks from below while he penetrates her from beneath and she bounces up and down on him, her face toward the camera.
+
+## sideways-lap — Sideways lap (she sits across his lap on a sofa)
+aliases: sideways lap, side lap, lap sit, sitting on his lap, sofa lap, sidesaddle lap
+tags: sitting on lap, seated sex, sofa, sideways, breast sucking
+her: Sitting sideways across his lap on a sofa, her hips on his groin, her legs together and both feet down on the floor to one side, her torso upright and turned toward him, one arm around his shoulders.
+him: Sitting back on the sofa, knees apart and feet on the floor, his head tilted into her chest.
+hands: His near arm wraps behind her waist; his other hand rests on her thigh or knee. Her hand rests on his thigh or chest.
+faces: His face nuzzles her bare breast, eyes closed; she looks down at him with half-closed eyes, a soft smile.
+camera: Front view at seated height, a little to her side, both of them and the sofa in frame.
+pov: From his eyes looking up at her breasts and face above him, her thighs across his lap.
+motion: She rocks her hips slowly on his lap; he kisses and sucks her breast.
+watch: She slides off to sit beside him; say she sits ON his lap, her hips on his groin. She turns to straddle him face to face (lotus); say sideways, both feet to one side. If she is part clothed (blouse open, skirt lifted), describe the clothes in her body text, not "nude".
+prompt: He sits back on the sofa with his knees apart. She sits sideways across his lap, her hips on his groin and both feet on the floor to one side, her arm around his shoulders; his arm wraps her waist and his face nuzzles her bare breast while she rocks slowly on him, penetrated from below.
+
+## reverse-lay-back — Reverse lay-back (she lies back on his chest, legs pulled up)
+aliases: reverse lay back, reverse lying, lay back reverse cowgirl, reverse missionary, lying reverse cowgirl
+tags: reverse cowgirl position, woman on top, facing away, lying back, legs up, legs spread, from below
+her: Lying back on top of him, her back on his chest and her head on his shoulder, facing up and toward the camera; her knees pulled up and spread wide toward her shoulders, her feet in the air.
+him: Lying on his back under her, his knees bent, penetrating her from below.
+hands: His arms hook under her knees and hold her legs up and apart (or his hands hold the sides of her head); her hands spread her buttocks or hold her thighs.
+faces: Her face toward the camera, eyes closed or squinting, mouth open; his face beside or behind her head.
+camera: From the foot of the bed at hip height, looking straight at the contact, her spread thighs, breasts and face stacked above it.
+pov: Not a POV position; use the foot-of-the-bed camera.
+motion: He thrusts up into her from below in short strokes; her raised legs shake with each stroke.
+watch: She sits up and it becomes reverse cowgirl; say her back stays on his chest. Her feet drop to the bed; say her knees stay pulled up toward her shoulders. State vaginal or anal in the same sentence.
+prompt: From the foot of the bed at hip height. He lies on his back with his knees bent. She lies back on top of him facing up, her back on his chest and her head on his shoulder; his arms hook under her knees and hold her legs up and spread wide toward her shoulders while he thrusts up into her from below, her face toward the camera.
+
+## spitroast-lying-three — Lying spit roast with two standing (three men)
+aliases: lying spit roast, missionary spit roast, three men, gangbang missionary, two standing one kneeling, missionary with two standing
+tags: group sex, threesome, missionary, legs spread, oral, blowjob, handjob, from above
+her: Lying on her back on the bed, head turned to one side on the sheet, legs spread wide and bent at the knee.
+him: Three men. The first kneels between her spread legs, holding her thighs open, penetrating her. The second stands beside her head on her left, his penis in her mouth. The third stands beside her on her right; she strokes his penis with her hand.
+hands: The kneeling man's hands grip the backs of her thighs; her left hand holds the second man's hip; her right hand strokes the third man.
+faces: She turns her head to take the second man in her mouth, eyes up toward him; the men's faces are cropped above the chest.
+camera: High, from above her knees looking down along her body: the kneeling man's hands at the bottom, her body in the middle, the two standing men's thighs and penises at the top corners.
+frame: wide 16:9 (lying body and two men at her sides)
+pov: From the kneeling man's eyes looking down along her body, his hands on her thighs, the two standing men at the top corners.
+motion: The kneeling man thrusts steadily; she bobs her head on the second man while stroking the third.
+watch: Untested. Four people strains the model: say "exactly three men and one woman" and give each man his place. If it drops a man or merges them, use spitroast-edge (two men) instead.
+prompt: High camera looking down from above her knees. She lies on her back with her legs spread wide. One man kneels between her legs gripping her thighs and penetrating her; a second man stands at her left shoulder with his penis in her mouth; a third stands at her right side while she strokes his penis with her right hand.
+
+## head-hang-throat — Head off the edge (upside-down oral)
+aliases: head off the edge, head hang, upside down blowjob, upside-down oral, table edge throat, deepthroat upside down, head over the edge
+tags: oral, blowjob, deepthroat, head hanging off edge, upside down, lying on back
+her: Lying on her back on a table or bed with her head tipped back over the edge, upside down, her throat stretched straight, her hair hanging to the floor.
+him: Standing at the edge by her head, his hips at her face height, his penis in her upturned mouth.
+hands: One of his hands rests on her chest or the base of her neck; she grips his wrist or thigh with one hand.
+faces: Her face is upside down to the camera, eyes closed, mouth stretched open around him, saliva on her face; his face is out of frame.
+camera: Side close-up at the edge: her upside-down face, stretched throat and breasts, his hips and thighs at the right side of the frame.
+frame: wide 16:9 (she lies along the table)
+pov: From his eyes standing at the edge, looking down her upturned throat and body stretching away on the table.
+motion: He pushes his hips slowly forward and back into her mouth; her throat moves with each stroke.
+watch: Her head comes up onto the table; say her head hangs back over the edge, upside down, for the whole segment. Her face turns right-way up; say upside down.
+prompt: She lies on her back on a wooden table with her head tipped back over the edge, upside down, throat stretched and hair hanging down. He stands at the edge by her head, his penis in her upturned mouth, one hand resting at the base of her neck, pushing slowly in and out while she grips his wrist.
+
+## pov-deepthroat-held — POV deepthroat, head held
+aliases: deepthroat held, pov deepthroat, head held blowjob, face fuck pov, hands in her hair, deepthroat pov
+tags: oral, blowjob, deepthroat, pov, from above, head held, hair grab
+her: Kneeling or lying on her front between his spread thighs, her face pressed down into his groin, his penis fully in her mouth, her lips at its base.
+him: Lying or sitting back, thighs spread, only his groin, thighs and hands in frame.
+hands: Both his hands grip her hair at the crown and hold her head down; her hands rest flat on his thighs.
+faces: Her brows drawn, eyes squeezed shut or looking up, saliva at her lips and chin; her face tilted a little toward the camera so it reads.
+camera: POV from above, looking straight down at the top of her head and her face, his hands in her hair.
+pov: This is the POV: from his eyes, his hands in her hair at the top of the frame, his thighs at the bottom corners.
+motion: He holds her head down, then lets her up a little and presses her down again; she gags and pulls back slightly.
+watch: Her face hides under her hair (her identity is lost); say her face tilts toward the camera and her hair is held back in his hands. Keep the penis inside her mouth.
+prompt: POV from above. She kneels between his spread thighs with her face pressed into his groin, his penis deep in her mouth; both his hands grip her hair at the crown holding her head down while her hands rest on his thighs, her face tilted toward the camera, saliva on her chin.
+
+## kneeling-blowjob — Kneeling blowjob, hand on her head
+aliases: kneeling blowjob, kneeling oral, on her knees, kneeling bj, kneeling facial, leash blowjob
+tags: oral, blowjob, kneeling, from above, hand on head
+her: Kneeling upright on the floor in front of him, her face at his hip height, looking up at him, mouth open.
+him: Standing in front of her, close, only his hips, thighs and one arm in frame.
+hands: His hand rests on top of her head; her hands rest on his thighs or hold the base of his penis. Optional: a collar and leash, the leash in his other hand.
+faces: She looks up at the camera with wide eyes, mouth open, tongue out; his face is out of frame.
+camera: High, from just beside his hip looking down at her face, his penis at the left of the frame.
+pov: From his eyes looking down at her kneeling face, his hand on her head.
+motion: She takes him in her mouth and pulls back, looking up between strokes; his hand guides her head.
+watch: She stands up; say she stays on her knees. Her face turns away; say she looks up at the camera.
+prompt: High camera beside his hip looking down. She kneels upright on the floor in front of him, looking up with her mouth open; his hand rests on top of her head and her hands hold his thighs while she takes his penis in her mouth and pulls back, looking up between strokes.
+
+## sofa-side-blowjob — Sofa blowjob from the side, head held
+aliases: sofa blowjob, couch blowjob, lying beside blowjob, side blowjob, lap blowjob, head in lap
+tags: oral, blowjob, sofa, lying on stomach, hand on head, from the side
+her: Lying on her front along the sofa beside him, her body stretched out away from him, propped on one elbow, her head over his lap with his penis in her mouth.
+him: Sitting back on the sofa, his thighs apart, looking down at her.
+hands: His near hand grips the back of her head; her free hand rests on his thigh.
+faces: She looks sideways toward the camera with her lips around him; he looks down at her.
+camera: Close side view at sofa height from her side: his groin and thigh at the left, her face in profile turned toward the camera, his face above.
+frame: wide 16:9 (she lies along the sofa)
+pov: From his eyes looking down at her head in his lap, his hand on her head, her body stretched along the sofa.
+motion: She bobs her head on him; his hand pushes her head down and lets it up.
+watch: She kneels on the floor (kneeling-blowjob); say she lies along the sofa on her front. Keep his hand on her head.
+prompt: He sits back on the sofa with his thighs apart. She lies on her front along the sofa beside him, propped on one elbow, her head over his lap and his penis in her mouth; his hand grips the back of her head pushing it down and letting it up while she looks sideways toward the camera.

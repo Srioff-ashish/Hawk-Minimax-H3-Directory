@@ -146,7 +146,7 @@ def _tags(pose: Pose) -> list[str]:
 
 def _group(pose: Pose, tags: list[str]) -> str:
     words = " ".join(tags).lower()
-    if pose.key.startswith("dp-") or "threesome" in words or "double penetration" in words:
+    if pose.key.startswith("dp-") or "threesome" in words or "group sex" in words or "double penetration" in words:
         return "Two men"
     if re.search(r"\b(oral|cunnilingus|fellatio|blowjob|face sitting|sixty|69)\b", words):
         return "Oral"
@@ -225,7 +225,7 @@ def planner_note(brief: str) -> str:
         core = [p for p in poses if p.key in CORE]
         body = "\n\n".join(f"{p.name}\n{_field(p, 'prompt')}\nTags: {_field(p, 'tags')}\nWatch: {_field(p, 'watch')}" for p in core)
         body += ("\n\nOther positions (name one in the brief to get its full geometry): "
-                 + ", ".join(p.name for p in poses if p.key not in CORE) + ".")
+                 + ", ".join(p.name.split(" (")[0] for p in poses if p.key not in CORE) + ".")
     return ("POSITION GUIDE (the video model knows no position names: write each position as this geometry, one "
             f"position per segment):\n{rules}\n\n{body}")
 

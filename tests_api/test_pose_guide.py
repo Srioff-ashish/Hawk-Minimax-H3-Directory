@@ -119,7 +119,7 @@ class PoseGuide(unittest.TestCase):
 
     def test_the_picker_search_finds_by_name_alias_or_part(self):
         keys = lambda q: [row["key"] for row in pose_guide.index(q)["positions"]]
-        self.assertEqual(keys("spit roast"), ["spitroast-edge"])
+        self.assertEqual(keys("spit roast"), ["spitroast-edge", "spitroast-lying-three"])
         self.assertEqual(keys("nelson"), ["full-nelson-lying", "full-nelson-standing"])
         self.assertIn("dp-doggy", keys("doggy"))
         self.assertEqual(keys("no such position at all"), [])
