@@ -1922,7 +1922,13 @@ class AgentService:
                 raise RequestError(f"Unknown asset {asset_id!r}; upload it first.")
             files.append({"asset_id": asset["id"], "kind": asset["kind"], "filename": asset["filename"]})
         content = {"text": text.strip(), "attachments": files}
-        whisper = self._whisper_target(session, text)
+        included = self._included_listener(session, text)
+        if included is not None:
+            # "@Keira ..." to someone listening in secret includes them: they step in with everything they heard
+            # and their one-on-one, and answer. Until then they only listen.
+            await self.listener_join(session_id, included)
+            session = self.get_session(session_id)
+        whisper = "" if included is not None else self._whisper_target(session, text)
         if whisper:
             content["private_to"] = whisper
         else:
@@ -1964,6 +1970,16 @@ class AgentService:
         makes = max(0, min(MAX_TALK_MAKES, int(makes)))
         self._tasks[session_id] = asyncio.create_task(self._run(session_id, talk_rounds=rounds, makes=makes))
         return session
+
+    def _included_listener(self, session: dict, text: str) -> str | None:
+        """The secret listener a message includes: "@Name" for someone listening, anywhere in it. Naming them
+        without the @ is talking about them, which is the point of their listening, so it never brings them in."""
+        listeners = self.listeners_of(session)
+        for match in re.finditer(r"(?<![\w@])@([\w'-]+)", text or ""):
+            index = find_member(listeners, match.group(1))
+            if index is not None:
+                return listeners[index]["name"]
+        return None
 
     def _whisper_target(self, session: dict, text: str) -> str:
         """With whispers on, "@Name ..." at the start of a message is private to that character (its id). While

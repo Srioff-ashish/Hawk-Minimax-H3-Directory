@@ -6896,8 +6896,7 @@
     const bar = $("agentSideBar");
     bar.hidden = !side;
     const barHtml = side ? `<span>🕵 Just you and <b>${esc(side.name)}</b>. Your “${esc(side.title || "other")}” chat is untouched.</span>`
-      + `<button class="btn btn-sm" type="button" data-side-join>Bring ${esc(side.name)} into “${esc(side.title || "that chat")}”</button>`
-      + `<button class="btn btn-sm btn-ghost" type="button" data-side-open>Back to that chat</button>` : "";
+      + `<button class="btn btn-sm" type="button" data-side-open title="${esc(side.name)} goes back to listening in secret, with this one-on-one. Write @${esc(side.name)} there to include them.">Back to listening in “${esc(side.title || "that chat")}”</button>` : "";
     if (bar.dataset.html !== barHtml) { bar.innerHTML = barHtml; bar.dataset.html = barHtml; }
   }
   function renderListenMenu(session) {
@@ -6908,7 +6907,7 @@
         + item("context", l.name, "What they already knew", "Add what they knew before they started listening")
         + `<div class="listen-context" data-context="${esc(l.name)}" hidden><textarea class="textarea" rows="6" maxlength="2000" placeholder="What ${esc(l.name)} already knows: who is who, where things stand, what happened before"></textarea><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn btn-sm" type="button" data-act="context-save" data-name="${esc(l.name)}">Save</button></div></div>`
         + item("alone", l.name, l.side_session ? "Open one-on-one" : "Talk one-on-one", "A chat with just you two. This chat stays as it is.")
-        + item("join", l.name, "Bring into this chat", "With everything they heard and the one-on-one")
+        + item("join", l.name, "Bring into this chat", `With everything they heard and the one-on-one. Or write @${esc(l.name)} in a message.`)
         + item("stop", l.name, "Stop listening", "The one-on-one chat stays")
         + `<div class="listen-heard" data-heard="${esc(l.name)}" hidden></div>`).join("")
       + (listeners.length < 2 ? `<div class="listen-who">${listeners.length ? "Someone else listening?" : "Who is listening in secret?"}</div>`
@@ -6997,9 +6996,8 @@
     const button = event.target.closest("button");
     if (!side || !button) return;
     try {
-      if ("sideJoin" in button.dataset) await listenerJoin(side.session_id, side.name);
-      else if ("sideOpen" in button.dataset) await openAgentSession(side.session_id);
-    } catch (error) { toast(`Could not bring ${side.name} in`, error.message, "bad"); }
+      if ("sideOpen" in button.dataset) await openAgentSession(side.session_id);
+    } catch (error) { toast("Could not open that chat", error.message, "bad"); }
   });
   function paintGrowth(session) {
     $("agentAdaptive").checked = !!session?.adaptive;

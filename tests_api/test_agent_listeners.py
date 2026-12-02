@@ -179,6 +179,26 @@ class SecretListener(AgentHarness):
         self.assertEqual(self.agent._whisper_target(session, "@Kiti hi"), "", "the listener is not someone to whisper to")
         self.assertEqual(self.agent._whisper_target(session, "no at sign"), "")
 
+    async def test_at_her_name_includes_her_and_talking_about_her_does_not(self):
+        chat, _ = await self.rebel_chat()
+        await self.add_kiti(chat)
+        await self.http.post(f"/v1/agent/sessions/{chat}/listeners/Kiti/alone")
+        await self.http.post(f"/v1/agent/sessions/{chat}/messages", json={"text": "Is Kiti seeing anyone?"})
+        await self.settle(chat)
+        session = self.agent.get_session(chat)
+        self.assertEqual([l["name"] for l in self.agent.listeners_of(session)], ["Kiti"], "talking about her: still listening")
+        self.assertEqual([m["name"] for m in cast_of(session)], ["Rebel"])
+
+        response = await self.http.post(f"/v1/agent/sessions/{chat}/messages", json={"text": "Come on out, @Kiti."})
+        self.assertEqual(response.status_code, 202, response.text)
+        await self.settle(chat)
+        session = self.agent.get_session(chat)
+        self.assertEqual(self.agent.listeners_of(session), [])
+        self.assertEqual([m["name"] for m in cast_of(session)], ["Rebel", "Kiti"])
+        self.assertIn("Is Kiti seeing anyone?", "\n".join(p["text"] for p in cast_of(session)[1]["past"]))
+        sent = [m for m in self.agent.store.messages(chat) if m["role"] == "user"][-1]
+        self.assertNotIn("private_to", sent["content"], "including her is not a whisper")
+
     async def test_she_knows_the_scene_and_the_events_not_just_the_words(self):
         chat, rebel = await self.rebel_chat()
         session = self.agent.get_session(chat)
