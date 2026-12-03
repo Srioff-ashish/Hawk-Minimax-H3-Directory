@@ -87,7 +87,8 @@ class LLMSettings:
     request to fall back rather than a value in its own right.
     """
 
-    llm_provider: str = "atlas"
+    #: OpenRouter unless a pod has no OpenRouter key and does have an Atlas one (see AgentService.llm_router).
+    llm_provider: str = "openrouter"
     atlas_api_key_override: str = ""
     openrouter_url: str = "https://openrouter.ai/api/v1"
     openrouter_api_key: str = ""

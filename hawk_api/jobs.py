@@ -54,6 +54,7 @@ from .loras import (
     base_sampler,
     base_shift,
     drop_baked_turbo,
+    drop_defaults_on_mix,
     default_status,
     load_config,
     parse_applied,
@@ -664,7 +665,9 @@ class HawkService:
         # itself as having no key at all.
         openrouter = (llm.openrouter_url, openrouter_key, atlas_routing(llm.openrouter_routing), llm.openrouter_routing)
         atlas = (self.settings.atlas_url, atlas_key, None, "")
-        if llm.llm_provider == "openrouter" or (openrouter_key and not atlas_key):
+        # OpenRouter is the default, but not when it has no key and Atlas does: that would call it unauthenticated.
+        wants_openrouter = llm.llm_provider == "openrouter" and (openrouter_key or not atlas_key)
+        if wants_openrouter or (openrouter_key and not atlas_key):
             # Atlas serves its own models, so only OpenRouter gets a routing block: there, one model id is
             # served by many services at different prices and different weights, and left unfiltered the
             # same call can come back at a different quality each time.
@@ -2689,6 +2692,8 @@ class HawkService:
         loras, warnings = await self.resolve_loras(settings)
         loras, baked = drop_baked_turbo(loras, models.unet_name)
         warnings += baked
+        loras, mixed = drop_defaults_on_mix(loras, models.unet_name)
+        warnings += mixed
         shift, shift_note = base_shift(models.unet_name, models.shift_video)
         if shift_note:
             models = dataclasses.replace(models, shift_video=shift)

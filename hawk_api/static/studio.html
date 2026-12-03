@@ -1552,7 +1552,7 @@
             <span class="hint">Configure the LLM provider for planning and agent chats.</span>
             <div class="grid grid-2">
               <div class="field"><label class="label" for="llmProvider">Provider</label>
-                <select class="select" id="llmProvider"><option value="atlas">Atlas (Default)</option><option value="openrouter">OpenRouter / Custom</option></select>
+                <select class="select" id="llmProvider"><option value="openrouter">OpenRouter / Custom (Default)</option><option value="atlas">Atlas</option></select>
               </div>
               <div class="field"><label class="label" for="llmOpenrouterUrl">OpenRouter URL</label>
                 <input class="input mono" id="llmOpenrouterUrl" placeholder="https://openrouter.ai/api/v1">
@@ -1707,6 +1707,7 @@
               <div class="grid grid-2" style="margin-top:8px;align-items:start">
                 <div id="engineDefaults" class="engine-list"></div>
                 <div><div style="font-size:12px;color:var(--ink-2);margin:0 0 4px">MiniMax H3 (video renders)</div>
+                  <span class="hint">For the stock H3 base. 10Eros-Max and its merges have their own LoRA mix built in, so these are left off there; a LoRA a render names itself still applies.</span>
                   <div id="videoDefaults" class="engine-list"></div></div>
               </div></div>
             <div id="engineWarnings"></div>
@@ -5970,7 +5971,7 @@
   };
 
   function paintLLMSettings(data) {
-    $("llmProvider").value = data.llm_provider || "atlas";
+    $("llmProvider").value = data.llm_provider || "openrouter";
     $("llmOpenrouterUrl").value = data.openrouter_url || "https://openrouter.ai/api/v1";
     $("llmRouting").value = data.openrouter_routing || "sticky";
     $("llmPlannerModel").value = data.planner_model_override || "";

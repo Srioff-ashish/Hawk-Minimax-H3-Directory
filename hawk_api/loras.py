@@ -292,6 +292,31 @@ def base_sampler(unet_name: str) -> tuple[str, str] | None:
     return None
 
 
+def mix_base(unet_name: str) -> bool:
+    """A base with a LoRA mix merged in: 10Eros-Max carries Mystic, the anatomy and motion bundles and the sex
+    concept LoRAs (its author, discussion #46), and the PRISM merges carry 10Eros-Max."""
+    stem = _stem(unet_name or "")
+    return "10eros" in stem or "prism" in stem
+
+
+def drop_defaults_on_mix(resolved: list[ResolvedLora], unet_name: str) -> tuple[list[ResolvedLora], list[str]]:
+    """Leave loras.json's defaults off a base that already has a LoRA mix inside it.
+
+    The defaults (motion booster, NSFW all-in-one) are for the stock H3 base. Stacked on 10Eros-Max they add the
+    same concepts twice: waxier skin, worse audio and faces that drift from the references, which is what users
+    of every 10Eros beta report (TenStrip/10Eros-Max discussions #36, #40, #76, #99). A LoRA the request names
+    itself, or a preset it picks, is kept -- only the ones added to every render are dropped.
+    """
+    if not mix_base(unet_name):
+        return resolved, []
+    dropped = [entry for entry in resolved if entry.source == "default" and not entry.turbo]
+    if not dropped:
+        return resolved, []
+    note = (f"Default LoRAs {', '.join(e.file for e in dropped)} left off: {os.path.basename(unet_name)} has its own "
+            "LoRA mix built in. Name one in the request to use it anyway.")
+    return [entry for entry in resolved if entry not in dropped], [note]
+
+
 def drop_baked_turbo(resolved: list[ResolvedLora], unet_name: str) -> tuple[list[ResolvedLora], list[str]]:
     """Leave turbo LoRAs off a base model that already has turbo inside it.
 

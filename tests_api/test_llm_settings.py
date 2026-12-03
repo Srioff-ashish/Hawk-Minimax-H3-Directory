@@ -72,10 +72,21 @@ class WhichServiceAnswers(unittest.IsolatedAsyncioTestCase):
         settings = Settings(token=TOKEN, data_dir=self.dir, **over)
         return HawkService(settings, store=object(), comfy=object())
 
-    def test_atlas_by_default(self):
+    def test_openrouter_by_default(self):
+        service = self.service(atlas_api_key="atlas-key", openrouter_api_key="sk-or-1")
+        self.assertEqual(service.atlas.api_key, "sk-or-1")
+        self.assertIn("openrouter", service.atlas.base_url)
+
+    def test_an_atlas_only_pod_stays_on_atlas(self):
+        # OpenRouter is the default, but with no key for it the pod must not call it unauthenticated.
         service = self.service(atlas_api_key="atlas-key")
         self.assertEqual(service.atlas.api_key, "atlas-key")
         self.assertIn("atlascloud", service.atlas.base_url)
+
+    def test_choosing_atlas_still_works(self):
+        service = self.service(atlas_api_key="atlas-key", openrouter_api_key="sk-or-1")
+        service.llm_settings.save({"llm_provider": "atlas"})
+        self.assertEqual(service.atlas.api_key, "atlas-key")
 
     def test_choosing_openrouter_switches_url_and_key(self):
         service = self.service(atlas_api_key="atlas-key")

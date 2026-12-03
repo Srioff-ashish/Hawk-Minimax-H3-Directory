@@ -112,6 +112,25 @@ class Steps(unittest.TestCase):
         turbo_by_name, _ = resolve_request(parse_config({}), AVAILABLE, loras=[LoraSpec("turbo")])
         self.assertEqual(choose_steps(turbo_by_name, None)[0], 8)
 
+    def test_a_base_with_a_lora_mix_runs_without_the_default_loras(self):
+        config = parse_config({"defaults": [
+            {"name": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors", "required": True, "turbo": True},
+            {"name": "Singularity_64", "strength": 0.8}],
+            "presets": {"realism": [{"name": "realism-people", "strength": 0.8}]}})
+        resolved, _ = resolve_request(config, AVAILABLE, preset="realism", loras=[LoraSpec("styles/Anime_Motion.safetensors", 0.5)])
+        beta5 = "10Eros_Max_h3_TURBO-hybrid_beta5.safetensors"
+        kept, notes = loras.drop_defaults_on_mix(resolved, beta5)
+        self.assertEqual([e.file for e in kept],
+                         ["minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+                          "styles/h3-realism-people-t2v-i2v-r2v.safetensors", "styles/Anime_Motion.safetensors"],
+                         "the default is dropped; the turbo LoRA is drop_baked_turbo's job; preset and request stay")
+        self.assertIn("Minimax-h3_Singularity_64-fro95_lora.safetensors", notes[0])
+        for base in ("10Eros_Max_h3_8stepTURBO_beta7.safetensors", "PRISM_DMAD_PDMD_int8.safetensors"):
+            self.assertTrue(loras.mix_base(base), base)
+        plain = "minimax_h3_ref2va_pruned_bf16.safetensors"
+        self.assertEqual(loras.drop_defaults_on_mix(resolved, plain), (resolved, []), "the stock base keeps its defaults")
+        self.assertFalse(loras.mix_base("Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors"))
+
     def test_a_turbo_base_model_takes_turbo_steps_and_drops_the_turbo_lora(self):
         # 10Eros-Max's TURBO-hybrid has the ref/fl turbo distill baked in: the shipped turbo LoRA on top of it
         # applies the same thing twice, and without that LoRA the old rule fell back to 30 steps.
