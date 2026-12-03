@@ -35,11 +35,15 @@ class Detect(unittest.TestCase):
         # The prose model answers these in character and never calls the tool ("make video" got two paragraphs).
         for text in ("make video", "plan_render video", "pla_render video", "video banane de is poori scene ka",
                      "ek pic bhej", "create a video of us", "render it", "selfie bhejo", "photo khinch le meri",
-                     "make a picture of Neeta at the pool", "is scene ka video bana"):
+                     "make a picture of Neeta at the pool", "is scene ka video bana",
+                     # Typed fast on a phone, from live chats that had to ask two or three times.
+                     "she is still in harness and blindfold..keira video baa", "give me the ic and video",
+                     "did you guys took ay pictures..show me", "vdo bana", "keira video bna de", "video kar"):
             with self.subTest(text=text):
                 self.assertTrue(asks_to_make(text))
         for text in ("next day .i wake up", "tu bata teri hawas khatam hui", "bring me tea",
-                     "did you like the video?", "mai zara washroom se aata hoon", "make me some chai"):
+                     "did you like the video?", "mai zara washroom se aata hoon", "make me some chai",
+                     "video bas itna tha", "that scene was hot", "show me your face"):
             with self.subTest(text=text):
                 self.assertFalse(asks_to_make(text))
 
@@ -100,6 +104,69 @@ class InTheChat(AgentHarness):
         await self.settle(chat)
         first = next(r for r in self.atlas.requests if str(r["messages"][0]["content"]).startswith("You are Hawk"))
         self.assertEqual(first["model"], PROSE)
+
+    async def test_a_make_request_answered_with_talk_is_asked_again(self):
+        # Live: "keira video bana" got a paragraph about the video and nothing made, until the third ask.
+        def reply(body):
+            text = json.dumps(body["messages"])
+            if "only talked about it" in text:
+                return json.dumps({"say": "Le, ban raha hai.", "actions": [
+                    {"tool": "list_library", "args": {}}], "done": False})
+            if any(m["role"] == "tool" for m in body["messages"]) or "list_library" in text:
+                return json.dumps({"say": "Ho gaya.", "actions": [], "done": True})
+            return json.dumps({"say": "Main abhi video banati hoon, ekdum cinematic...", "actions": [], "done": True})
+
+        self.atlas.reply = reply
+        chat = (await self.http.post("/v1/agent/sessions", json={
+            "cast": [{"name": "Rebel", "persona": "Rebel."}], "prose_model": PROSE, "model": DIRECTOR})).json()["id"]
+        await self.http.post(f"/v1/agent/sessions/{chat}/messages", json={"text": "rebel video baa"})
+        await self.settle(chat)
+        messages = self.agent.store.messages(chat)
+        said = [m["content"].get("say") for m in messages if m["role"] == "assistant"]
+        self.assertNotIn("Main abhi video banati hoon, ekdum cinematic...", said, "the talk-only answer is not kept")
+        self.assertEqual(said[0], "Le, ban raha hai.")
+        self.assertTrue(any(m["role"] == "tool" for m in messages), "the second answer acted")
+
+    async def test_a_make_request_is_asked_again_only_once(self):
+        self.atlas.reply = lambda body: json.dumps({"say": "Nahi, yeh main nahi banaungi.", "actions": [], "done": True})
+        chat = (await self.http.post("/v1/agent/sessions", json={
+            "cast": [{"name": "Rebel", "persona": "Rebel."}], "prose_model": PROSE, "model": DIRECTOR})).json()["id"]
+        await self.http.post(f"/v1/agent/sessions/{chat}/messages", json={"text": "make video"})
+        await self.settle(chat)
+        messages = self.agent.store.messages(chat)
+        self.assertEqual([m["content"].get("say") for m in messages if m["role"] == "assistant"],
+                         ["Nahi, yeh main nahi banaungi."], "a refusal stands after one retry")
+        self.assertEqual(sum(1 for m in messages if m["content"].get("kind") == "repair"), 1)
+
+    async def test_a_video_gets_the_position_the_user_named(self):
+        # Live: "Lying full nelson position for neeta", then "make video"; the shots said "pinned, arms locked" and
+        # never the name, so the pose guide never reached the planner.
+        def reply(body):
+            if any(m["role"] == "tool" for m in body["messages"]) or "make_video" in json.dumps(body["messages"][1:]):
+                return json.dumps({"say": "Ho gaya.", "actions": [], "done": True})
+            return json.dumps({"say": "Le.", "actions": [{"tool": "make_video", "args": {
+                "identity_asset_ids": [], "character": "Rebel.", "shots": ["He fucks her, pinned helpless."]}}]})
+
+        self.atlas.reply = reply
+        chat = (await self.http.post("/v1/agent/sessions", json={
+            "cast": [{"name": "Rebel", "persona": "Rebel."}], "prose_model": PROSE, "model": DIRECTOR})).json()["id"]
+        self.agent.store.add_message(chat, "user", {"text": "Lying full nelson position for her"})
+        await self.http.post(f"/v1/agent/sessions/{chat}/messages", json={"text": "make video"})
+        await self.settle(chat)
+        call = next(m["content"] for m in self.agent.store.messages(chat)
+                    if m["role"] == "tool" and m["content"].get("tool") == "make_video")
+        self.assertIn("Position for the sex shots: Lying full nelson.", call["args"]["setting"])
+
+    async def test_a_picture_that_names_its_position_keeps_it(self):
+        args = {"prompt": "they have sex, doggy style on the bed"}
+        chat = (await self.http.post("/v1/agent/sessions", json={
+            "cast": [{"name": "Rebel", "persona": "Rebel."}], "prose_model": PROSE, "model": DIRECTOR})).json()["id"]
+        self.agent.store.add_message(chat, "user", {"text": "Lying full nelson position for her"})
+        self.assertEqual(self.agent._with_position(chat, "generate_image", args), args)
+        plain = {"prompt": "Rebel at the beach at sunset"}
+        self.agent.store.add_message(chat, "user", {"text": "now missionary"})
+        self.assertEqual(self.agent._with_position(chat, "generate_image", plain), plain,
+                         "an everyday word does not reach a picture that is not a sex scene")
 
     async def test_editing_the_cast_without_an_avatar_keeps_it(self):
         chat = await self.new_chat(cast=[{"name": "Rebel", "persona": "Rebel."}])

@@ -16,7 +16,7 @@ PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guides", "poses
 #: A brief that says any of these is a sex scene even when it names no position. Words with an everyday meaning
 #: ("cock" the bird, "Dick" the name, "cum laude", a plot that "thrusts") are left out.
 SEXUAL = re.compile(r"\b(sex|sexual|having sex|\w*fuck\w*|penetrat\w*|anal|vagina\w*|vulva|pussy|penis|his cock|"
-                    r"his dick|blowjob|handjob|titjob|oral sex|cunnilingus|fellatio|nsfw|porn\w*|orgasm\w*|cumming|"
+                    r"his dick|\d+[- ]?inch (?:cock|dick|penis)|deep ?throat\w*|blow ?jobs?|blowjob|handjob|titjob|oral sex|cunnilingus|fellatio|nsfw|porn\w*|orgasm\w*|cumming|"
                     r"cumshot|creampie|intercourse|rides him|riding him|sucks him|double penetration|threesome)\b", re.IGNORECASE)
 #: Position names that are also everyday words: a butterfly tattoo, a candle-lit room, a cowgirl at a rodeo, a doggy
 #: in the park. They pick a position only in a brief that is already sexual; on their own they mean nothing here.

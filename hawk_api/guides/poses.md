@@ -144,7 +144,7 @@ watch: Her knees and his chest blend together; give her knees, his hands and his
 prompt: She lies on her back with her knees bent and pressed to her chest, feet in the air, holding his wrists. He kneels at her hips, both hands pushing her knees down against her chest, penetrating her deeply.
 
 ## full-nelson-lying — Lying full nelson
-aliases: lying full nelson, full nelson on her back, legs behind head
+aliases: lying full nelson, full nelson on her back, legs behind head, lying in a full nelson, lying down full nelson, full nelson lying, full nelson lying down, lying down in a full nelson
 tags: mating press, legs behind head, folded, deep penetration
 her: On her back with her legs folded back past her chest toward her head, her knees beside her ears, her hips raised off the bed.
 him: Kneeling (or squatting) over her raised hips, leaning his weight forward and down.
@@ -157,7 +157,7 @@ watch: The model straightens her legs; say "knees beside her ears" and that her 
 prompt: She lies on her back with her legs folded far back over her chest, knees beside her ears and hips raised, her arms hooked under her knees to hold them. He kneels over her raised hips, hands pressing the backs of her thighs, thrusting down into her.
 
 ## full-nelson-standing — Standing full nelson
-aliases: standing full nelson, full nelson, lifted full nelson
+aliases: standing full nelson, full nelson, lifted full nelson, full nelso
 tags: full nelson, standing sex, suspended, spread legs, from behind, feet off ground
 her: Lifted off the floor with her back against his chest, facing away from him and toward the camera. Her legs are raised and spread, knees pulled up toward her shoulders, her feet off the floor. Her whole weight hangs in his hold.
 him: Standing behind her with his feet planted apart and knees slightly bent, taking her weight.
@@ -1027,7 +1027,7 @@ watch: Her head comes up onto the table; say her head hangs back over the edge, 
 prompt: She lies on her back on a wooden table with her head tipped back over the edge, upside down, throat stretched and hair hanging down. He stands at the edge by her head, his penis in her upturned mouth, one hand resting at the base of her neck, pushing slowly in and out while she grips his wrist.
 
 ## pov-deepthroat-held — POV deepthroat, head held
-aliases: deepthroat held, pov deepthroat, head held blowjob, face fuck pov, hands in her hair, deepthroat pov
+aliases: deepthroat held, pov deepthroat, head held blowjob, face fuck pov, hands in her hair, deepthroat pov, deepthroat, deepthroats, deepthroating, face fuck, face fucks, face fucking
 tags: oral, blowjob, deepthroat, pov, from above, head held, hair grab
 her: Kneeling or lying on her front between his spread thighs, her face pressed down into his groin, his penis fully in her mouth, her lips at its base.
 him: Lying or sitting back, thighs spread, only his groin, thighs and hands in frame.
@@ -1040,7 +1040,7 @@ watch: Her face hides under her hair (her identity is lost); say her face tilts 
 prompt: POV from above. She kneels between his spread thighs with her face pressed into his groin, his penis deep in her mouth; both his hands grip her hair at the crown holding her head down while her hands rest on his thighs, her face tilted toward the camera, saliva on her chin.
 
 ## kneeling-blowjob — Kneeling blowjob, hand on her head
-aliases: kneeling blowjob, kneeling oral, on her knees, kneeling bj, kneeling facial, leash blowjob
+aliases: kneeling blowjob, kneeling oral, on her knees, kneeling bj, kneeling facial, leash blowjob, blowjob, blow job, sucks him, sucking him, sucks his cock
 tags: oral, blowjob, kneeling, from above, hand on head
 her: Kneeling upright on the floor in front of him, her face at his hip height, looking up at him, mouth open.
 him: Standing in front of her, close, only his hips, thighs and one arm in frame.

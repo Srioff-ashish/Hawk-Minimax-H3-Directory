@@ -29,6 +29,7 @@ from . import db
 from . import cast_talk
 from . import image_engines
 from . import models_llm
+from . import pose_guide
 from .atlas import AtlasClient, AtlasError
 from .cast_talk import USER_KEY, clean_feelings, visible_to
 from .jobs import ACTIVE, IMAGE_PRICES, Conflict, HawkService, NotFound, RequestError
@@ -81,6 +82,7 @@ TURN_MAX_TOKENS = 8000  # a turn itself is short; the rest is room to think
 DIRECTOR_TEMPERATURE = 0.4
 PROSE_TEMPERATURE = 0.8  # the same the characters already use when they talk to each other
 REPEAT_TEMPERATURE = 1.0  # the retry after a reply came back word for word identical to the last one
+POSITION_LOOKBACK = 30  # messages read back for the position the user last named, for a video that names none
 REPEAT_LOOKBACK = 20  # messages read back to find the previous reply; a whole chat is not worth loading
 MAX_GROWTH = 12  # hard cap on growth notes per character in an adaptive chat
 MERGE_GROWTH_AT = 8  # at this many notes, the model merges them into a few denser ones
@@ -459,11 +461,13 @@ def asks_cast_change(text: str) -> bool:
 #: The user asking for a picture or video to be made ("make video", "plan_render video", "video banane de", "ek pic
 #: bhej"). Like a cast change, that turn has to start on the director: the prose model answers in character and
 #: describes the video it will make instead of calling the tool, which is how "make video" got two paragraphs.
-_MAKE_WORDS = r"(video|vid|clip|film|pic|pics|picture|photo|image|selfie|render|shot|scene)s?"
+_MAKE_WORDS = r"(video|vdo|vid|clip|film|pic|pik|pix|picture|photo|image|selfie|render|shot|scene)s?"
+#: Verbs, Hinglish ones and the typos a phone keyboard makes of them: "bna", "baa" and "baao" are all "bana".
+_MAKE_VERB = (r"make|create|generate|render|plan_?render|pla_?render|shoot|record|film|send|give|show|"
+              r"b(?:a?na|aa)\w*|bhej\w*|dikha\w*|nikaal\w*|kheench\w*|khinch\w*")
 _MAKE_REQUEST = re.compile(
-    r"\b(make|create|generate|render|plan_?render|pla_?render|shoot|record|film|send|bana\w*|bhej\w*|nikaal\w*|kheench\w*|khinch\w*)\b"
-    r".{0,40}\b" + _MAKE_WORDS + r"\b"
-    r"|\b" + _MAKE_WORDS + r"\b.{0,30}\b(bana\w*|bhej\w*|de|do|dikha\w*|chahiye|make|create|generate|render|kheench\w*|khinch\w*)\b"
+    r"\b(" + _MAKE_VERB + r")\b.{0,40}\b" + _MAKE_WORDS + r"\b"
+    r"|\b" + _MAKE_WORDS + r"\b.{0,30}\b(" + _MAKE_VERB + r"|de|do|dena|chahiye|kar|karo|kardo)\b"
     r"|^\s*(plan_?render|pla_?render|render)\b",
     re.IGNORECASE)
 
@@ -2740,7 +2744,9 @@ class AgentService:
         answered = False  # this turn has stored a reply, so anything after it is reading tool results
         reply = None
         asked = self._last_user_text(session_id)
-        needs_tools = asks_cast_change(asked) or asks_to_make(asked)
+        wants_made = asks_to_make(asked)
+        needs_tools = asks_cast_change(asked) or wants_made
+        nudged = False  # asked for something made, answered with talk only: asked again once
         self._named_engine[session_id] = named_engine(asked)
         while True:
             if self._halted(session_id, started, steps, max_steps):
@@ -2794,6 +2800,17 @@ class AgentService:
                 repeats += 1
                 self._note(session_id, f"Your last reply {why}. Answer what the user just said or did, open "
                                        "differently, and move the scene on rather than restating it.", "repair")
+                continue
+            if wants_made and not answered and not nudged and not reply["actions"]:
+                # The user asked for a picture or video and the reply only talked about it ("main video bana rahi
+                # hoon..."), so nothing was made and the user had to ask two or three times. Not stored: the
+                # retry answers the same request with the action in it.
+                nudged = True
+                self._note(session_id, f"The user asked for something to be made ({asked[:160]!r}) and your reply "
+                                       "only talked about it, so nothing was made. Reply again with your lines AND "
+                                       "the generate_image or make_video action in \"actions\" (or show the one "
+                                       "already made if that is what they meant). If you will not make it, say so "
+                                       "plainly in the lines.", "repair")
                 continue
             repeats, answered = 0, True
             content = {"raw": text[:8000], **reply, "usage": call}
@@ -3479,6 +3496,7 @@ class AgentService:
                        subjects: tuple[str, ...] = ()) -> None:
         name = action["tool"]
         args = self._with_identity(self.get_session(session_id), action, asked_by, subjects)
+        args = self._with_position(session_id, name, args)
         stepped = await self._step_up_engine(session_id, args) if name == "generate_image" else None
         if stepped:
             args = {**args, "engine": stepped}
@@ -4330,6 +4348,44 @@ class AgentService:
                 break
             sized[longest][1].pop()
         return sized
+
+    def _with_position(self, session_id: str, name: str, args: dict) -> dict:
+        """A picture or video the model wrote without naming the position the user asked for gets that name added.
+
+        The pose guide reaches the planner and the image engine only through position names in the text ("lying
+        full nelson" -> the entry's body geometry, camera and motion). The user names the position ("Lying full
+        nelson position for neeta"), then says "make video", and the model writes the shots as "pinned helpless,
+        arms locked" -- no name, so the guide was never used and the position came out as a guess. The position
+        is taken from what the user said lately and from the chat's standing notes; the newest one named wins."""
+        if name not in ("make_video", "generate_image"):
+            return args
+        written = (" ".join(str(s) for s in args.get("shots") or []) + " " + str(args.get("setting") or "")
+                   if name == "make_video" else str(args.get("prompt") or ""))
+        if pose_guide.mentioned(written):
+            return args
+        position = ""
+        # A picture of her at the beach is not given last hour's position: only a sex scene is, or a request whose
+        # own message names one. An everyday name ("missionary", "doggy") likewise counts only in a sex scene.
+        sexual = bool(pose_guide.SEXUAL.search(written))
+        latest = True
+        for message in reversed(self.store.messages(session_id, limit=POSITION_LOOKBACK)):
+            content = message["content"]
+            if message["role"] == "user" or content.get("kind") == "canon":
+                text = str(content.get("text") or "")
+                found = pose_guide.mentioned(text) or (sexual and pose_guide.mentioned(f"sex, {text}"))
+                if found and (sexual or (latest and message["role"] == "user")):
+                    position = found[-1].name.split(" (")[0]
+                    break
+                latest = latest and message["role"] != "user"
+        if not position:
+            return args
+        args = dict(args)
+        if name == "make_video":
+            note = f"Position for the sex shots: {position}."
+            args["setting"] = (str(args.get("setting") or "").rstrip() + " " + note).strip()
+        else:
+            args["prompt"] = str(args.get("prompt") or "").rstrip() + f" Position: {position}."
+        return args
 
     def _with_identity(self, session: dict, action: dict, asked_by: str = "",
                        subjects: tuple[str, ...] = ()) -> dict:

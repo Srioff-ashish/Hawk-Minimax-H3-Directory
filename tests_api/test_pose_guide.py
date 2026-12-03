@@ -63,6 +63,16 @@ class PoseGuide(unittest.TestCase):
         sentence = pose_guide.lookup("mating press")["positions"][0]["guide"].split("prompt: ")[1]
         self.assertEqual(pose_guide.image_note(f"Mating press. {sentence}"), "", "not repeated when already written out")
 
+    def test_an_oral_scene_written_without_a_position_name_gets_its_entry(self):
+        # Live: a chat's shots said "kneeling", "cock" and "deepthroat" but named no position, so the planner got no
+        # guide at all and the oral segments came out as guesses.
+        shots = ("Close-up of Neeta kneeling on a bed, mouth wide open. Sam's 10-inch cock thrusts deep into her mouth. "
+                 "A series of brutal, fast deepthroat thrusts, saliva at her chin.")
+        self.assertIn("POV deepthroat", pose_guide.planner_note(shots))
+        self.assertEqual([p.key for p in pose_guide.mentioned("she sucks his cock on her knees")], ["kneeling-blowjob"])
+        self.assertEqual([p.key for p in pose_guide.mentioned("a sofa blowjob from the side")], ["sofa-side-blowjob"])
+        self.assertEqual(pose_guide.planner_note("a cherry in her mouth"), "")
+
     def test_everyday_words_are_not_positions(self):
         for brief in ("She has a pink butterfly tattoo on her thigh", "A candle-lit dinner on the terrace",
                       "A cowgirl at a rodeo", "He walks the doggy in the park", "The wrestler hits a piledriver",
