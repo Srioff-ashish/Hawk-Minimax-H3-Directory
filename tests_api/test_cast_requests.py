@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from hawk_api.agent import asks_cast_change, is_chat_mechanics, named_engine, tidy_canon  # noqa: E402
+from hawk_api.agent import asks_cast_change, asks_to_make, is_chat_mechanics, named_engine, tidy_canon  # noqa: E402
 from test_agent import AgentHarness, tiny_png  # noqa: E402
 
 PROSE = "deepseek-ai/deepseek-v4.1-flash"
@@ -30,6 +30,18 @@ class Detect(unittest.TestCase):
                      "Mrs khanna what is your first name??"):
             with self.subTest(text=text):
                 self.assertFalse(asks_cast_change(text))
+
+    def test_make_requests_start_on_the_director(self):
+        # The prose model answers these in character and never calls the tool ("make video" got two paragraphs).
+        for text in ("make video", "plan_render video", "pla_render video", "video banane de is poori scene ka",
+                     "ek pic bhej", "create a video of us", "render it", "selfie bhejo", "photo khinch le meri",
+                     "make a picture of Neeta at the pool", "is scene ka video bana"):
+            with self.subTest(text=text):
+                self.assertTrue(asks_to_make(text))
+        for text in ("next day .i wake up", "tu bata teri hawas khatam hui", "bring me tea",
+                     "did you like the video?", "mai zara washroom se aata hoon", "make me some chai"):
+            with self.subTest(text=text):
+                self.assertFalse(asks_to_make(text))
 
     def test_chat_mechanics_are_not_memory(self):
         for text in ("Mrs. Khanna has now been added to the chat group.", "Her avatar asset is 25309665bef5.",

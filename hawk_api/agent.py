@@ -456,6 +456,22 @@ def asks_cast_change(text: str) -> bool:
     return bool(_CAST_REQUEST.search(str(text or "")))
 
 
+#: The user asking for a picture or video to be made ("make video", "plan_render video", "video banane de", "ek pic
+#: bhej"). Like a cast change, that turn has to start on the director: the prose model answers in character and
+#: describes the video it will make instead of calling the tool, which is how "make video" got two paragraphs.
+_MAKE_WORDS = r"(video|vid|clip|film|pic|pics|picture|photo|image|selfie|render|shot|scene)s?"
+_MAKE_REQUEST = re.compile(
+    r"\b(make|create|generate|render|plan_?render|pla_?render|shoot|record|film|send|bana\w*|bhej\w*|nikaal\w*|kheench\w*|khinch\w*)\b"
+    r".{0,40}\b" + _MAKE_WORDS + r"\b"
+    r"|\b" + _MAKE_WORDS + r"\b.{0,30}\b(bana\w*|bhej\w*|de|do|dikha\w*|chahiye|make|create|generate|render|kheench\w*|khinch\w*)\b"
+    r"|^\s*(plan_?render|pla_?render|render)\b",
+    re.IGNORECASE)
+
+
+def asks_to_make(text: str) -> bool:
+    return bool(_MAKE_REQUEST.search(str(text or "")))
+
+
 #: Engine names a user types. Only distinctive ones: "best", "fast" or "local" in a sentence are not a choice
 #: of engine; "turbo" and "flash" count only right after the word engine.
 _ENGINE_NAMED = re.compile(
@@ -1015,12 +1031,18 @@ def parse_reply(text: str) -> dict | None:
         actions = data.get("actions") or []
         if not isinstance(actions, list):
             return None
-        clean = []
+        clean, sources = [], []
         for action in actions:
-            if not isinstance(action, dict) or not isinstance(action.get("tool"), str):
-                return None
+            # A stray item in the list ('"done", false' written inside it) is skipped rather than costing the
+            # whole reply: gemma did that on a make_video, and the turn failed twice as "not JSON" with the
+            # video in it.
+            if not isinstance(action, dict):
+                continue
+            if not isinstance(action.get("tool"), str) or not action["tool"].strip():
+                return None  # an action object that names no tool is a malformed reply, worth asking again
             args = action.get("args") or {}
             clean.append({"tool": action["tool"], "args": args if isinstance(args, dict) else {}})
+            sources.append(action)
         lines = []
         for line in data.get("lines") if isinstance(data.get("lines"), list) else []:
             if isinstance(line, dict) and isinstance(line.get("say"), str) and line["say"].strip():
@@ -1029,7 +1051,7 @@ def parse_reply(text: str) -> dict | None:
         say = data.get("say") if isinstance(data.get("say"), str) else ""
         if not say and lines:
             say = "\n".join(f"{line['speaker']}: {line['say']}" if line["speaker"] else line["say"] for line in lines)
-        for action, source in zip(clean, actions):
+        for action, source in zip(clean, sources):
             if isinstance(source.get("by"), str) and source["by"].strip():
                 action["by"] = source["by"].strip()[:40]
             raw = source.get("of")  # who is in the picture, as opposed to who took it
@@ -2718,7 +2740,7 @@ class AgentService:
         answered = False  # this turn has stored a reply, so anything after it is reading tool results
         reply = None
         asked = self._last_user_text(session_id)
-        needs_tools = asks_cast_change(asked)
+        needs_tools = asks_cast_change(asked) or asks_to_make(asked)
         self._named_engine[session_id] = named_engine(asked)
         while True:
             if self._halted(session_id, started, steps, max_steps):

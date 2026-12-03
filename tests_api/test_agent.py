@@ -2076,6 +2076,10 @@ class Pieces(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(parse_reply('Here: {"say": "b", "actions": [], "done": true} ok')["done"], True)
         self.assertIsNone(parse_reply("no json here"))
         self.assertIsNone(parse_reply('{"actions": [{"name": "x"}]}'))
+        stray = parse_reply('{"lines": [{"speaker": "Sam", "say": "hi"}], "actions": [{"tool": "make_video", '
+                            '"args": {"shots": ["a"]}, "by": "Sam"}, "done", false], "done": false}')
+        self.assertEqual([(a["tool"], a.get("by")) for a in stray["actions"]], [("make_video", "Sam")],
+                         "stray items in the list are skipped, the video kept")
 
     async def test_restart_marks_running_chats_idle(self):
         path = os.path.join(tempfile.mkdtemp(), "jobs.sqlite3")
