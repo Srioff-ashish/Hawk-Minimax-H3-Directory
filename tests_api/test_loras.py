@@ -146,6 +146,11 @@ class Steps(unittest.TestCase):
         self.assertIsNone(loras.base_sampler(beta6), "the 10Eros bases keep the render's sampler")
         self.assertEqual(loras.base_sampler("10Eros_Max_8stepTurbo_v1.0_hybrid.safetensors"), ("lcm", "simple"))
         self.assertTrue(loras.turbo_base("10Eros_Max_8stepTurbo_v1.0_hybrid.safetensors"))
+        beta7 = "10Eros_Max_h3_8stepTURBO_beta7.safetensors"
+        self.assertEqual(loras.base_sampler(beta7), ("lcm", "simple"), "beta7 is tuned for LCM / simple")
+        self.assertEqual(loras.base_shift(beta7, 12.0), (12.0, ""), "and keeps shift 12")
+        self.assertEqual(choose_steps(kept, None, beta7)[0], 8)
+        self.assertIsNone(loras.base_sampler("10Eros_Max_h3_TURBO-hybrid_beta5.safetensors"), "beta5 is left as it is")
 
 
 class Applied(unittest.TestCase):

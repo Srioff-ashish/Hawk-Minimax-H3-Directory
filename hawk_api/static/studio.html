@@ -1154,16 +1154,16 @@
             </form>
           </section>
           <section class="card" aria-label="Photograph settings">
-            <div class="card-head"><h2>Photograph settings</h2><span class="hint">Qwen Image 2.1 for Make photographs only; the Images page is separate</span></div>
+            <div class="card-head"><h2>Photograph settings</h2><span class="hint">For Make photographs only; the Images page is separate</span></div>
             <form class="card-body grid" id="mhSettingsForm" autocomplete="off">
               <div class="grid grid-2">
                 <label class="field"><span class="label">Panel prompt written by</span><select class="select" id="mhSetPromptModel"></select></label>
-                <div class="grid grid-2">
+                <div class="grid grid-2" hidden>
                   <label class="field"><span class="label">Steps <span class="hint">blank: default</span></span><input class="input" id="mhSetSteps" type="number" min="1" max="50" placeholder="25"></label>
                   <label class="field"><span class="label">CFG <span class="hint">blank: default</span></span><input class="input" id="mhSetCfg" type="number" min="0" max="15" step="0.1" placeholder="1.0"></label>
                 </div>
               </div>
-              <div class="field"><div class="row"><span class="label">LoRAs</span><div class="spacer"></div><label class="check"><input type="checkbox" id="mhSetAuto">Automatic</label></div>
+              <div class="field" hidden><div class="row"><span class="label">LoRAs</span><div class="spacer"></div><label class="check"><input type="checkbox" id="mhSetAuto">Automatic</label></div>
                 <div class="grid grid-2" id="mhSetAutoKnobs">
                   <label class="field"><span class="label">Realism (lenovo) <span class="hint">0 off</span></span><input class="input" id="mhSetRealism" type="number" min="0" max="1" step="0.05"></label>
                   <label class="field"><span class="label">Age slider <span class="hint">0 off</span></span><input class="input" id="mhSetAge" type="number" min="0" max="3" step="0.1"></label>
@@ -1176,7 +1176,7 @@
                   <label class="field"><span class="label">Retries</span><input class="input" id="mhSetQaRetries" type="number" min="0" max="5"></label>
                   <label class="field"><span class="label">Keep at score ≥</span><input class="input" id="mhSetQaMin" type="number" min="0" max="10" step="0.5"></label>
                 </div>
-                <span class="hint">Compares pose, camera angle, anatomy and photographic look with the panel; below the bar it rewrites the prompt and Qwen tries again. The best attempt is kept.</span>
+                <span class="hint">Compares pose, camera angle, anatomy and photographic look with the panel; below the bar it rewrites the prompt and tries again. The best attempt is kept.</span>
               </div>
               <label class="check"><input type="checkbox" id="mhSetAutoContext">Autopilot drafts each chapter's scene context from its catalogue summary</label>
               <div class="row"><label class="check"><input type="checkbox" id="mhSetCastRefs">Use cast portraits so faces stay the same</label>
@@ -1700,7 +1700,7 @@
               <input class="input" id="engineMaxWait" type="number" min="0" max="300" step="10" style="max-width:140px"></div>
             <label class="check"><input type="checkbox" id="engineConfirmPaid"> Ask before a failed take retries on a paid engine</label>
             <label class="check"><input type="checkbox" id="enginePickTakes"> Show me a rejected take and let me choose before it is made again</label>
-            <label class="check"><input type="checkbox" id="engineQwen21Pe"> Run Qwen Image 2.1's prompt enhancer first (slower; rewrites the prompt, needs the qwen3.5_9b …_pe_t2i / _pe_i2i files)</label>
+            <label class="check" hidden><input type="checkbox" id="engineQwen21Pe"> Run Qwen Image 2.1's prompt enhancer first (slower; rewrites the prompt, needs the qwen3.5_9b …_pe_t2i / _pe_i2i files)</label>
             <label class="check"><input type="checkbox" id="enginePh3Upsampler"> Run P-H3-Image's prompt upsampler first (turns a short request into the full prompt; needs p-h3-image_prompt_upsampler_*.safetensors)</label>
             <div class="field"><label class="label">LoRAs each model attaches on its own</label>
               <span class="hint">Applied to every local image from that model unless the request names its own adult LoRA. Clear a family's list to switch it off — useful when the pair is pulling ordinary portraits off-target.</span>
@@ -2217,7 +2217,7 @@
   async function mhOpenChapter(id) {
     try {
       const chapter = await api(`/v1/manhwa/chapters/${encodeURIComponent(id)}`);
-      $("mhResults").innerHTML = `<div><div class="row"><strong>${esc(chapter.series)} · ch ${esc(chapter.chapter)}</strong> <span class="badge plain">${esc(chapter.status)}</span> <a class="hint" href="${esc(chapter.url)}" target="_blank" rel="noopener">source</a><div class="spacer"></div><button class="btn btn-sm" type="button" data-plan-chapter="${esc(chapter.id)}" title="Plan a film from the photographs already made: one plan per 9 photographs, one segment each, the dialogue spoken word for word">Plan video</button><button class="btn btn-sm btn-primary" type="button" data-film-chapter="${esc(chapter.id)}" title="The chapter as a live-action film: panels to live-action Seedream Flash sheets ($0.018 per 4) with the cast's portraits, checked, then filmed after you approve the panels on the Storyboard page">Live-action film</button><button class="btn btn-sm" type="button" data-convert-chapter="${esc(chapter.id)}" title="Make a photograph of every panel that does not have one yet (Qwen Image 2.1 on this GPU when installed, otherwise the image ladder), using the Photograph settings. Panels already done are left alone.">Make photographs</button><button class="btn btn-sm btn-ghost" type="button" data-convert-chapter="${esc(chapter.id)}" data-convert-all="1" title="Make every panel's photograph again, including the ones already done">Redo all photographs</button><button class="btn btn-sm btn-danger" type="button" data-delete-chapter="${esc(chapter.id)}" data-series="${esc(chapter.series)}">Delete chapter</button></div><p style="margin:6px 0 0">${esc(chapter.summary || "")}</p>${mhContextForm(chapter)}<div id="mhConv" class="hint" hidden style="margin-top:6px"></div>${mhPlans(chapter.plans, chapter.renders, chapter.id, chapter.film)}</div>`
+      $("mhResults").innerHTML = `<div><div class="row"><strong>${esc(chapter.series)} · ch ${esc(chapter.chapter)}</strong> <span class="badge plain">${esc(chapter.status)}</span> <a class="hint" href="${esc(chapter.url)}" target="_blank" rel="noopener">source</a><div class="spacer"></div><button class="btn btn-sm" type="button" data-plan-chapter="${esc(chapter.id)}" title="Plan a film from the photographs already made: one plan per 9 photographs, one segment each, the dialogue spoken word for word">Plan video</button><button class="btn btn-sm btn-primary" type="button" data-film-chapter="${esc(chapter.id)}" title="The chapter as a live-action film: panels to live-action Seedream Flash sheets ($0.018 per 4) with the cast's portraits, checked, then filmed after you approve the panels on the Storyboard page">Live-action film</button><button class="btn btn-sm" type="button" data-convert-chapter="${esc(chapter.id)}" title="Make a photograph of every panel that does not have one yet, using the Photograph settings. Panels already done are left alone.">Make photographs</button><button class="btn btn-sm btn-ghost" type="button" data-convert-chapter="${esc(chapter.id)}" data-convert-all="1" title="Make every panel's photograph again, including the ones already done">Redo all photographs</button><button class="btn btn-sm btn-danger" type="button" data-delete-chapter="${esc(chapter.id)}" data-series="${esc(chapter.series)}">Delete chapter</button></div><p style="margin:6px 0 0">${esc(chapter.summary || "")}</p>${mhContextForm(chapter)}<div id="mhConv" class="hint" hidden style="margin-top:6px"></div>${mhPlans(chapter.plans, chapter.renders, chapter.id, chapter.film)}</div>`
         + chapter.pages.map((page) => mhPage({ ...page, open_chapter: chapter.id })).join("");
     } catch (error) { toast("Could not open the chapter", error.message, "bad"); }
   }
@@ -5190,6 +5190,9 @@
 
   // ---------------------------------------------------------------- generate images
   const gen = { options: null, refs: [], loras: {}, busy: false };
+  //: Engines the user has retired: not offered anywhere in Studio, and switched off in the Auto order on the next
+  //: save so Auto never quietly picks one. The server still knows them; this is only what Studio shows.
+  const HIDDEN_ENGINES = new Set(["qwen21"]);
   const genEngine = () => document.querySelector('input[name="genEngine"]:checked')?.value || "auto";
   function paintGenEngines() {
     // The engines a pod has are whatever is installed on it, so the list comes from the server rather than
@@ -5200,7 +5203,7 @@
     const rows = gen.options[edit ? "edit_ladder" : "generate_ladder"] || [];
     const chosen = genEngine();
     host.querySelectorAll("label:not(:first-child)").forEach((el) => el.remove());
-    rows.forEach((row) => {
+    rows.filter((row) => !HIDDEN_ENGINES.has(row.engine)).forEach((row) => {
       const cost = row.where === "local" ? "free, on this GPU" : `about $${row.cost_usd}`;
       const label = document.createElement("label");
       label.title = row.ready ? `${cost}${row.sfw_only ? " · SFW only" : ""}${row.enabled ? "" : " — switched off in settings"}` : row.why_not;
@@ -5871,6 +5874,7 @@
     const host = $(action === "edit" ? "engineListEdit" : "engineListGenerate");
     host.innerHTML = "";
     engineState[action].forEach((row, index) => {
+      if (HIDDEN_ENGINES.has(row.engine)) return;
       const spec = engineState.engines[row.engine] || { label: row.engine };
       const line = document.createElement("div");
       line.className = `engine-row${row.enabled ? "" : " off"}`;
@@ -5894,7 +5898,7 @@
   function paintEngineDefaults(data) {
     const host = $("engineDefaults");
     host.innerHTML = "";
-    Object.entries(data.families || {}).forEach(([family, label]) => {
+    Object.entries(data.families || {}).filter(([family]) => !HIDDEN_ENGINES.has(family)).forEach(([family, label]) => {
       const rows = (engineState.defaults[family] || []);
       const block = document.createElement("div");
       block.innerHTML = `<div style="font-size:12px;color:var(--ink-2);margin:6px 0 4px">${label}</div>`;
@@ -6107,8 +6111,9 @@
   }
   function paintImageEngines(data) {
     engineState.engines = Object.fromEntries((data.engines || []).map((e) => [e.id, e]));
-    engineState.generate = data.generate.map((row) => ({ ...row }));
-    engineState.edit = data.edit.map((row) => ({ ...row }));
+    const shown = (row) => (HIDDEN_ENGINES.has(row.engine) ? { ...row, enabled: false } : { ...row });
+    engineState.generate = data.generate.map(shown);
+    engineState.edit = data.edit.map(shown);
     engineState.busy = data.busy;
     engineState.defaults = JSON.parse(JSON.stringify(data.defaults || {}));
     paintEngineDefaults(data);
