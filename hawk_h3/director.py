@@ -36,7 +36,7 @@ import torch
 from comfy_api.latest import InputImpl, Types, io, ui
 from comfy_extras.nodes_audio import vae_decode_audio
 from comfy_extras.nodes_custom_sampler import Guider_Basic, Noise_RandomNoise, SamplerCustomAdvanced
-from comfy_extras.nodes_minimax_h3 import MiniMaxH3AddGuide, MiniMaxH3ReferenceToVideo
+from comfy_extras.nodes_minimax_h3 import MiniMaxH3AddGuide, MiniMaxH3ImageToVideo, MiniMaxH3ReferenceToVideo
 
 from . import media
 from .common import ASPECT_RATIOS, CATEGORY, H3Pipe, H3Refs
@@ -110,8 +110,15 @@ def _gpu_step(label: str, fn):
     )
 
 
+def _frame_picture(bundle: RefBundle, number: int):
+    return bundle.pictures[number - 1][:1] if number else None
+
+
 def _encode(pipe: dict, bundle: RefBundle, job: Job, width: int, height: int, ref_image_size: str):
-    """MiniMaxH3ReferenceToVideo for one job, memoised across runs in this process."""
+    """MiniMaxH3ReferenceToVideo for one job -- or, on a pure first/last-frame model, MiniMaxH3ImageToVideo with
+    the job's exact frames -- memoised across runs in this process."""
+    if pipe.get("fl2va"):
+        return _encode_fl2va(pipe, bundle, job, width, height)
     cache_key = (
         pipe["signature"],
         id(pipe["clip"]),
@@ -163,6 +170,46 @@ def _encode(pipe: dict, bundle: RefBundle, job: Job, width: int, height: int, re
     while len(_ENCODE_CACHE) > _ENCODE_CACHE_MAX:
         _ENCODE_CACHE.popitem(last=False)
     return cond, latent
+
+
+def _encode_fl2va(pipe: dict, bundle: RefBundle, job: Job, width: int, height: int):
+    """A pure FL2VA model reads no references: the prompt and the exact first / last frames are all it gets."""
+    cache_key = (pipe["signature"], id(pipe["clip"]), "fl2va", job.prompt, width, height, job.frames,
+                 bundle.digest("Picture", job.first_frame) if job.first_frame else "",
+                 bundle.digest("Picture", job.last_frame) if job.last_frame else "")
+    if cache_key in _ENCODE_CACHE:
+        _ENCODE_CACHE.move_to_end(cache_key)
+        return _ENCODE_CACHE[cache_key]
+    cond, latent = _gpu_step(
+        f"text + frame encoding (segment {job.index + 1})",
+        lambda: MiniMaxH3ImageToVideo.execute(
+            clip=pipe["clip"], vae=pipe["vae"], prompt=job.prompt, width=width, height=height, length=job.frames,
+            first_frame=_frame_picture(bundle, job.first_frame), last_frame=_frame_picture(bundle, job.last_frame),
+        ).args,
+    )
+    _ENCODE_CACHE[cache_key] = (cond, latent)
+    while len(_ENCODE_CACHE) > _ENCODE_CACHE_MAX:
+        _ENCODE_CACHE.popitem(last=False)
+    return cond, latent
+
+
+def _anchor_frames(cond, latent, job: Job, bundle: RefBundle, pipe: dict):
+    """The job's exact first / last pictures, anchored with the stock Add Guide logic. On a reference model this is
+    what holds the opening frame 1:1 (the reference alone only steers toward it); a pure FL2VA model already took
+    its frames in _encode_fl2va."""
+    if pipe.get("fl2va"):
+        return cond
+    for number, frame_idx, label in ((job.first_frame, 0, "first"), (job.last_frame, -1, "last")):
+        if not number:
+            continue
+        cond = _gpu_step(
+            f"{label} frame (segment {job.index + 1})",
+            lambda cond=cond, number=number, frame_idx=frame_idx: MiniMaxH3AddGuide.execute(
+                positive=cond, latent=latent, frame_idx=frame_idx, vae=pipe["vae"], audio_vae=None,
+                image=_frame_picture(bundle, number), audio=None,
+            ).args[0],
+        )
+    return cond
 
 
 def _add_continuity(cond, latent, tail: dict, job: Job, pipe: dict, carry_audio: bool):
@@ -315,6 +362,11 @@ class HawkH3Director(io.ComfyNode):
                                tooltip="Fade-out at the end of the film."),
                 io.Boolean.Input("mute_generated_music", default=True, optional=True, advanced=True,
                                  tooltip="With a music bed connected, set every segment's non_diegetic_music to N/A so H3 renders no music of its own. Changes the prompts, so segments re-render."),
+                io.Int.Input("first_frame", default=0, min=0, max=12, optional=True, advanced=True,
+                             tooltip="A connected picture (1-based) the film starts on exactly; 0 for none. A segment's "
+                                     "own 'first_frame:' line overrides it."),
+                io.Int.Input("last_frame", default=0, min=0, max=12, optional=True, advanced=True,
+                             tooltip="A connected picture the film ends on exactly; 0 for none."),
             ],
             outputs=[
                 io.Video.Output("video", tooltip="The whole film with audio. Connect to Save Video."),
@@ -353,6 +405,8 @@ class HawkH3Director(io.ComfyNode):
         scene_volume_db: float = 0.0,
         music_fade_seconds: float = 2.0,
         mute_generated_music: bool = True,
+        first_frame: int = 0,
+        last_frame: int = 0,
     ) -> io.NodeOutput:
         started = time.monotonic()
         bundle = refs if refs is not None else RefBundle()
@@ -368,10 +422,23 @@ class HawkH3Director(io.ComfyNode):
             seed_mode="same" if seed_mode == SEED_MODES[1] else "increment",
             pose_instruction=bundle.pose_instruction,
             mute_music=music is not None and bool(mute_generated_music),
+            first_frame=int(first_frame or 0),
+            last_frame=int(last_frame or 0),
         )
+        # "match first picture" means the picture the film opens on, when there is one.
+        opening = jobs[0].first_frame or 1
         width, height = media.resolve_resolution(
-            aspect_ratio, megapixels, bundle.pictures[0] if bundle.pictures else None
+            aspect_ratio, megapixels, bundle.pictures[opening - 1] if len(bundle.pictures) >= opening else None
         )
+        if pipe.get("fl2va"):
+            for job in jobs:
+                ignored = len(job.pictures) + len(job.poses) + len(job.videos) + len(job.audios)
+                if ignored:
+                    job.warnings.append(
+                        f"Segment {job.index + 1}: {os.path.basename(pipe.get('unet_name') or 'this model')} is a "
+                        f"first/last-frame model and reads no references; {ignored} reference(s) are not used, "
+                        f"only the exact first/last frames."
+                    )
         out_fps = INTERPOLATION.get(interpolation) or float(FPS)
         if out_fps != FPS and "RIFEInterpolation" not in nodes.NODE_CLASS_MAPPINGS:
             raise RuntimeError(
@@ -402,6 +469,7 @@ class HawkH3Director(io.ComfyNode):
                 "videos": [bundle.digest("Video", n) for n in job.videos],
                 "audios": [bundle.digest("Audio", n) for n in job.audios],
                 "poses": [bundle.digest("Pose", n) for n in job.poses],
+                "frames": [bundle.digest("Picture", n) if n else "" for n in (job.first_frame, job.last_frame)],
             }
             previous = job_key(job, {**context, "refs": refs_digest}, previous)
             keys.append(previous)
@@ -445,6 +513,7 @@ class HawkH3Director(io.ComfyNode):
                     pipe, bundle, job, width, height, ref_image_size
                 )
                 trim = 0
+                cond = _anchor_frames(cond, latent, job, bundle, pipe)
                 if job.tail_frames and tail is not None:
                     cond = _add_continuity(cond, latent, tail, job, pipe, carry_audio)
                     trim = job.tail_frames

@@ -610,7 +610,7 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
         self.fake.model_files["diffusion_models"].append(eros)
         options = (await self.http.get("/v1/options")).json()
         self.assertIn(eros, options["diffusion_models"], "a hybrid reads references, so the Director offers it")
-        self.assertNotIn(UNET_FL2VA, options["diffusion_models"], "plain fl2va still does not")
+        self.assertIn(UNET_FL2VA, options["diffusion_models"], "plain fl2va too, for the exact first-frame mode")
 
         job = (await self.http.post("/v1/videos", json={"script": "A", "settings": {"unet_name": "TURBO-hybrid_beta5"}})).json()
         self.assertEqual(job["unet_name"], eros, job)
@@ -631,13 +631,32 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((default["resolution"]["width"], default["resolution"]["height"]), (1344, 768))
         self.assertEqual(default["resolution"]["sampler"], "res_multistep")
 
+    async def test_beta7_runs_vsa_and_a_render_can_start_on_an_exact_picture(self):
+        beta7 = "10Eros_Max_h3_8stepTURBO_beta7.safetensors"
+        self.fake.model_files["diffusion_models"].append(beta7)
+        job = (await self.http.post("/v1/videos", json={"script": "A", "settings": {
+            "unet_name": "beta7", "first_frame": 1, "last_frame": 1}})).json()
+        loader = next(n for n in self.fake.prompts[job["id"]].values() if n["class_type"] == "HawkH3ModelLoader")
+        self.assertEqual(loader["inputs"]["attention"], "vsa + sage", "FastH3 weights are trained for VSA")
+        self.assertTrue(any("vsa" in w.lower() for w in job.get("warnings") or []), job.get("warnings"))
+        director = next(n for n in self.fake.prompts[job["id"]].values() if n["class_type"] == "HawkH3Director")
+        self.assertEqual((director["inputs"]["first_frame"], director["inputs"]["last_frame"]), (1, 1))
+        asked = (await self.http.post("/v1/videos", json={"script": "A", "settings": {
+            "unet_name": "beta7", "attention": "sage"}})).json()
+        loader = next(n for n in self.fake.prompts[asked["id"]].values() if n["class_type"] == "HawkH3ModelLoader")
+        self.assertEqual(loader["inputs"]["attention"], "sage", "a request that names its attention keeps it")
+
+        self.fake.model_files["loras"].append("minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors")
+        fl2va = (await self.http.post("/v1/videos", json={"script": "A", "settings": {"unet_name": "fl2va_pruned_int8"}})).json()
+        self.assertEqual([l["file"] for l in fl2va["loras"]][:1], ["minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors"])
+        self.assertEqual(fl2va["steps"], 8)
+
     async def test_eros_beta6_is_offered_and_renders_at_its_own_shift(self):
         # 10Eros-Max beta6: no "ref2va" and no "hybrid" in its name; turbo built in, tuned for shift 10.
         beta6 = "10Eros_Max_h3_8stepTURBO_beta6_int8.safetensors"
         self.fake.model_files["diffusion_models"].append(beta6)
         options = (await self.http.get("/v1/options")).json()
         self.assertIn(beta6, options["diffusion_models"])
-        self.assertNotIn(UNET_FL2VA, options["diffusion_models"], "plain fl2va still does not")
 
         job = (await self.http.post("/v1/videos", json={"script": "A", "settings": {"unet_name": "beta6"}})).json()
         self.assertEqual((job["unet_name"], job["steps"]), (beta6, 8), job)
@@ -707,7 +726,8 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
 
     async def test_model_choice(self):
         options = (await self.http.get("/v1/options")).json()
-        self.assertEqual((options["diffusion_models"], options["text_encoders"]), ([UNET_INT8, UNET_BF16], [CLIP_INT8, CLIP_BF16]))
+        self.assertEqual((options["diffusion_models"], options["text_encoders"]),
+                         ([UNET_FL2VA, UNET_INT8, UNET_BF16], [CLIP_INT8, CLIP_BF16]))
         self.assertEqual(options["default_unet"], os.path.basename(UNET_BF16), "the default base is the pruned bf16 ref2va")
 
         job = (await self.http.post("/v1/videos", json={"script": "A", "settings": {"unet_name": "bf16", "clip_name": "qwen3vl_32b_minimax_h3_bf16"}})).json()
@@ -718,9 +738,11 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
 
         default = (await self.http.post("/v1/videos", json={"script": "A"})).json()
         self.assertEqual(default["unet_name"], UNET_BF16)
-        fl2va = await self.http.post("/v1/videos", json={"script": "A", "settings": {"unet_name": "fl2va_pruned_int8"}})
-        self.assertEqual(fl2va.status_code, 422)
-        self.assertIn("needs a ref2va model", fl2va.json()["error"])
+        fl2va = (await self.http.post("/v1/videos", json={"script": "A", "settings": {"unet_name": "fl2va_pruned_int8"}})).json()
+        self.assertEqual(fl2va["unet_name"], UNET_FL2VA, fl2va)
+        self.assertNotIn(TURBO, [l["file"] for l in fl2va["loras"]], "the ref2v turbo is the wrong distill for fl2va")
+        self.assertEqual(fl2va["steps"], 30, "no fl2v turbo installed here: full steps")
+        self.assertTrue(any("no fl2v turbo LoRA" in w for w in fl2va.get("warnings") or []), fl2va.get("warnings"))
         encoder = await self.http.post("/v1/videos", json={"script": "A", "settings": {"clip_name": "umt5"}})
         self.assertEqual(encoder.status_code, 422)
         self.assertIn("Text encoder 'umt5'", encoder.json()["error"])

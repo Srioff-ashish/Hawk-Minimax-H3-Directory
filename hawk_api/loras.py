@@ -292,6 +292,50 @@ def base_sampler(unet_name: str) -> tuple[str, str] | None:
     return None
 
 
+#: Attention a base model needs, when the server's default is wrong for it. 10Eros-Max beta6, beta7 and v1.0 are
+#: built on FastH3, which is trained against VSA's sparse pattern: run dense they show moving blotches of noise
+#: (TenStrip/10Eros-Max discussions #55, #76, #106).
+BASE_ATTENTION = ((("10eros", "beta6"), "vsa + sage"), (("10eros", "beta7"), "vsa + sage"),
+                  (("10eros", "_v1."), "vsa + sage"))
+
+
+def base_attention(unet_name: str) -> str | None:
+    """The attention backend this base model needs, or None to keep the server's."""
+    stem = _stem(unet_name or "")
+    for words, attention in BASE_ATTENTION:
+        if all(word in stem for word in words):
+            return attention
+    return None
+
+
+def fl2va_base(unet_name: str) -> bool:
+    """A pure first/last-frame model (no reference pathway). Hybrids say "hybrid" and read references."""
+    stem = _stem(unet_name or "")
+    return "fl2va" in stem and "hybrid" not in stem and "ref2va" not in stem
+
+
+def fl2va_turbo(resolved: list[ResolvedLora], available: list[str], unet_name: str) -> tuple[list[ResolvedLora], list[str]]:
+    """On an FL2VA base, the ref2v turbo LoRA (the shipped default) is the wrong distill: swap in the fl2v one when
+    it is installed (8-step first, it holds detail better than the 4-step 768p one), else drop it and sample at
+    full steps."""
+    if not fl2va_base(unet_name):
+        return resolved, []
+    wrong = [entry for entry in resolved if entry.turbo and "fl2v" not in _stem(entry.file)]
+    if not wrong:
+        return resolved, []
+    kept = [entry for entry in resolved if entry not in wrong]
+    if any(entry.turbo for entry in kept):
+        return kept, [f"Turbo LoRA {wrong[0].file} left off: it is for ref2va, and an fl2v turbo is already applied."]
+    fl2v = sorted((f for f in available if "fl2v" in _stem(f) and "turbo" in _stem(f)),
+                  key=lambda f: ("8step" not in _stem(f), f))
+    if not fl2v:
+        return kept, [f"Turbo LoRA {wrong[0].file} left off: it is for ref2va, and no fl2v turbo LoRA is installed, "
+                      f"so {os.path.basename(unet_name)} samples at full steps."]
+    swapped = ResolvedLora(fl2v[0], fl2v[0], wrong[0].strength, True, wrong[0].source)
+    return [swapped] + kept, [f"Turbo LoRA {fl2v[0]} instead of {wrong[0].file}: "
+                              f"{os.path.basename(unet_name)} is a first/last-frame model."]
+
+
 def mix_base(unet_name: str) -> bool:
     """A base with a LoRA mix merged in: 10Eros-Max carries Mystic, the anatomy and motion bundles and the sex
     concept LoRAs (its author, discussion #46), and the PRISM merges carry 10Eros-Max."""

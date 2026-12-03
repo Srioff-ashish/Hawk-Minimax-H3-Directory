@@ -1876,9 +1876,13 @@
 
   const MAX_TUNNEL_BYTES = 100 * 1024 * 1024;
   const ACTIVE = ["queued", "planning", "rendering"];
-  const TAG = { picture: "Picture", pose: "Pose", video: "Video", audio: "Audio" };
+  //: A start / end frame is a picture like any other (it still holds identity, and is numbered with the pictures);
+  //: the render is also told to begin / end exactly on it.
+  const TAG = { picture: "Picture", first_frame: "Picture", last_frame: "Picture", pose: "Pose", video: "Video", audio: "Audio" };
+  const FRAME_ROLES = { first_frame: "first_frame", last_frame: "last_frame" };
   const ROLES = {
-    image: [["picture", "Picture — who / what / where"], ["pose", "Pose — body pose only"]],
+    image: [["picture", "Picture — who / what / where"], ["first_frame", "Start frame — the video opens exactly on it"],
+            ["last_frame", "End frame — the video ends exactly on it"], ["pose", "Pose — body pose only"]],
     video: [["video", "Video — motion & camera"], ["audio", "Audio — use its sound"]],
     audio: [["audio", "Audio — voice / music"]],
   };
@@ -3217,7 +3221,7 @@
     pick("mhVidSampler", o.samplers, r.sampler_name, `Default (${d.sampler_name || "res_multistep"})`);
     pick("mhVidScheduler", o.schedulers, r.scheduler, `Default (${d.scheduler || "simple"})`);
     pick("mhVidContinuity", o.continuity_modes || ["off", "last_frame", "tail_5", "tail_22", "tail_39"], r.continuity, `Default (${d.continuity || "tail_22"})`);
-    pick("mhVidAttention", ["comfy default", "sage", "sol scheduled", "sol scheduled + sage"], r.attention, "Server default");
+    pick("mhVidAttention", ["comfy default", "sage", "sol scheduled", "sol scheduled + sage", "vsa", "vsa + sage"], r.attention, "Server default");
     pick("mhVidInterp", ["off", "48 fps (RIFE)", "60 fps (RIFE)"], r.interpolation, "Default (off)");
     $("mhVidPreset").innerHTML = `<option value="">No preset</option>` + Object.keys(o.lora_presets || {}).map((n) => `<option${n === r.lora_preset ? " selected" : ""}>${esc(n)}</option>`).join("");
     $("mhVidDefaults").checked = r.use_default_loras !== false;
@@ -3856,8 +3860,8 @@
     const result = new Map();
     for (const ref of state.refs) {
       if (ref.status === "error") continue;
-      counts[ref.role] = (counts[ref.role] || 0) + 1;
-      result.set(ref.id, `<${TAG[ref.role]} ${counts[ref.role]}>`);
+      counts[TAG[ref.role]] = (counts[TAG[ref.role]] || 0) + 1;
+      result.set(ref.id, `<${TAG[ref.role]} ${counts[TAG[ref.role]]}>`);
     }
     return result;
   }
@@ -3911,7 +3915,10 @@
   });
   $("refs").addEventListener("change", (event) => {
     if (event.target.dataset.act !== "role") return;
-    state.refs.find((item) => item.id === event.target.closest(".ref").dataset.id).role = event.target.value;
+    const ref = state.refs.find((item) => item.id === event.target.closest(".ref").dataset.id);
+    ref.role = event.target.value;
+    // One start frame and one end frame: choosing it on another picture makes the old one a plain picture again.
+    if (FRAME_ROLES[ref.role]) state.refs.forEach((other) => { if (other !== ref && other.role === ref.role) other.role = "picture"; });
     renderRefs();
   });
   $("refs").addEventListener("input", (event) => {
@@ -3929,7 +3936,14 @@
   $("urlAdd").onclick = addUrl;
   $("urlInput").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addUrl(); } });
 
-  const referencesPayload = () => state.refs.filter((ref) => ref.status === "ready").map((ref) => ({ asset_id: ref.asset, role: ref.role, label: ref.label }));
+  const referencesPayload = () => state.refs.filter((ref) => ref.status === "ready")
+    .map((ref) => ({ asset_id: ref.asset, role: FRAME_ROLES[ref.role] ? "picture" : ref.role, label: ref.label }));
+  /** The picture number (1-based, as the server numbers them) of the ready reference with this frame role, or null. */
+  function framePicture(role) {
+    const pictures = state.refs.filter((ref) => ref.status === "ready" && TAG[ref.role] === "Picture");
+    const at = pictures.findIndex((ref) => ref.role === role);
+    return at < 0 ? null : at + 1;
+  }
 
   // ------------------------------------------------------------ pose picker
   // The same guide the planner and the agent's pose_guide tool read (GET /v1/poses). Insert puts the position's
@@ -4102,7 +4116,8 @@
   function dims(aspect, megapixels) {
     let ratio;
     if (aspect === "match first picture") {
-      const first = state.refs.find((ref) => ref.role === "picture" && ref.preview);
+      const first = state.refs.find((ref) => ref.role === "first_frame" && ref.preview)
+        || state.refs.find((ref) => TAG[ref.role] === "Picture" && ref.preview);
       const image = first && document.querySelector(`.ref[data-id="${first.id}"] img`);
       if (!image || !image.naturalWidth) return null;
       ratio = image.naturalWidth / image.naturalHeight;
@@ -4329,6 +4344,9 @@
     if ($("seed").value.trim()) settings.seed = Number($("seed").value);
     if ($("unet").value && $("unet").value !== state.options?.default_unet) settings.unet_name = $("unet").value;
     if ($("clip").value && $("clip").value !== state.options?.default_clip) settings.clip_name = $("clip").value;
+    const start = framePicture("first_frame"), end = framePicture("last_frame");
+    if (start) settings.first_frame = start;
+    if (end) settings.last_frame = end;
     if (state.music?.status === "ready") {
       settings.music_asset_id = state.music.asset;
       settings.music_volume_db = Number($("musicVol").value);
@@ -4374,7 +4392,7 @@
   function directScript(prompt, seconds) {
     const text = prompt.trim();
     const firstLine = text.split("\n")[0];
-    const structured = /^\s*-{3,}\s*$/m.test(text) || /^\s*(title|duration|seconds|pictures|images|videos|audios|poses|seed|continuity|style)\s*:/i.test(firstLine);
+    const structured = /^\s*-{3,}\s*$/m.test(text) || /^\s*(title|duration|seconds|pictures|images|videos|audios|poses|seed|continuity|style|first_frame|start_frame|last_frame|end_frame)\s*:/i.test(firstLine);
     return structured ? text : `duration: ${seconds}\n${text}`;
   }
 

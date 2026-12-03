@@ -774,7 +774,9 @@
         -3.0,
         0.0,
         2.0,
-        true
+        true,
+        0,
+        0
       ],
       "widgets_values_named": {
         "script": "",
@@ -799,7 +801,9 @@
         "music_volume_db": -3.0,
         "scene_volume_db": 0.0,
         "music_fade_seconds": 2.0,
-        "mute_generated_music": true
+        "mute_generated_music": true,
+        "first_frame": 0,
+        "last_frame": 0
       }
     },
     {

@@ -263,6 +263,34 @@ class Jobs(unittest.TestCase):
         self.assertEqual(job_key(b1, {"x": 1}, key_a1), job_key(b1, {"x": 1}, key_a1))
 
 
+class ExactFrames(unittest.TestCase):
+    def test_a_segment_names_the_picture_it_starts_and_ends_on(self):
+        a, b = jobs_for("first_frame: 2\nlast_frame: <Picture 3>\nShe turns.\n---\nstart_frame: 1\nShe walks off.")
+        self.assertEqual((a.first_frame, a.last_frame, b.first_frame, b.last_frame), (2, 3, 1, 0))
+        self.assertEqual(b.tail_frames, 0, "starting on an exact picture is a cut: no continuity tail fights it")
+        self.assertEqual(a.pictures, [1, 2, 3], "the pictures still go in as references")
+
+    def test_the_directors_frames_go_to_the_first_and_last_segment(self):
+        a, b, c = jobs_for("One\n---\nTwo\n---\nThree", first_frame=1, last_frame=2)
+        self.assertEqual([(j.first_frame, j.last_frame) for j in (a, b, c)], [(1, 0), (0, 0), (0, 2)])
+        self.assertEqual(b.tail_frames, 22, "the middle keeps its continuity")
+        (only,) = jobs_for('{"segments": [{"prompt": "x", "first_frame": 3}]}', first_frame=1)
+        self.assertEqual(only.first_frame, 3, "a segment's own line wins")
+
+    def test_a_frame_must_be_a_connected_picture(self):
+        with self.assertRaises(ScriptError):
+            jobs_for("first_frame: 4\nGo")
+        with self.assertRaises(ScriptError):
+            jobs_for("first_frame: 1, 2\nGo")
+        with self.assertRaises(ScriptError):
+            jobs_for("Go", first_frame=1, available={"Picture": 0, "Video": 0, "Audio": 0}, video_has_audio=())
+
+    def test_the_frame_changes_the_segment_key(self):
+        (plain,) = jobs_for("Go")
+        (framed,) = jobs_for("Go", first_frame=1)
+        self.assertNotEqual(job_key(plain, {}), job_key(framed, {}))
+
+
 class PlannerTolerance(unittest.TestCase):
     AVAILABLE = {"Picture": 4, "Pose": 0, "Video": 0, "Audio": 0}
 

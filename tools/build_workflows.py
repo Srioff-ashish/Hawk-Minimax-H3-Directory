@@ -282,6 +282,8 @@ def director(g: Graph, pos, *, script, run_name, link_script=False, megapixels=0
             "scene_volume_db": 0.0,
             "music_fade_seconds": 2.0,
             "mute_generated_music": True,
+            "first_frame": 0,
+            "last_frame": 0,
         },
     )
 

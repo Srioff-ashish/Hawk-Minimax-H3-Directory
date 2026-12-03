@@ -53,8 +53,10 @@ from .loras import (
     compare_applied,
     base_sampler,
     base_shift,
+    base_attention,
     drop_baked_turbo,
     drop_defaults_on_mix,
+    fl2va_turbo,
     default_status,
     load_config,
     parse_applied,
@@ -180,8 +182,10 @@ CONTINUE_CUT = 2
 #: OliviaRossi's merges of Singularity with 10Eros-Max carry neither: "PRISM_DMAD_PDMD_int8",
 #: "10Eros_Max_SingularityV2_PRISM2_PikaFlex_0.85_int8HQ". Both are H3 ref2va merges, so they count too.
 #: 10Eros-Max v1.0 drops "h3" as well ("10Eros_Max_8stepTurbo_v1.0_hybrid"), so 10Eros with either word counts.
+#: A pure fl2va model counts too: the Director gives it its exact first / last frames instead of references.
 MODEL_FAMILIES = {"diffusion_models": ((("ref2va",), ("h3", "hybrid"), ("h3", "turbo"), ("prism",),
-                                       ("10eros", "singularity"), ("10eros", "hybrid"), ("10eros", "turbo")),
+                                       ("10eros", "singularity"), ("10eros", "hybrid"), ("10eros", "turbo"),
+                                       ("fl2va",)),
                                       "Base model"),
                   "text_encoders": ((("qwen3vl", "minimax"),), "Text encoder")}
 
@@ -796,18 +800,6 @@ class HawkService:
                 return resolve_name(requested, choices, label=label, folder=folder)
             except LoraError as exc:
                 error = exc
-        if folder == "diffusion_models":
-            try:
-                other = resolve_name(requested, files)
-            except LoraError:
-                other = None
-            if other and "fl2va" in os.path.basename(other).lower():
-                raise RequestError(
-                    f"{other} is an fl2va model (first/last-frame video); the Director needs a ref2va model or "
-                    f"an H3 fl2va/ref2va hybrid. "
-                    f"Choices: {', '.join(choices) or 'none found'}.",
-                    {"requested": requested, "choices": choices},
-                )
         raise RequestError(f"{error} Choices: {', '.join(choices) or 'none found'}.", {**error.details, "choices": choices})
 
     async def resolve_loras(self, settings: RenderSettings) -> tuple[list[ResolvedLora], list[str]]:
@@ -2694,6 +2686,13 @@ class HawkService:
         warnings += baked
         loras, mixed = drop_defaults_on_mix(loras, models.unet_name)
         warnings += mixed
+        loras, swapped = fl2va_turbo(loras, await self.available_loras(), models.unet_name)
+        warnings += swapped
+        needed = base_attention(models.unet_name)
+        if needed and not settings.attention and models.attention != needed:
+            # The model's own attention unless the request named one, as with the sampler below.
+            models = dataclasses.replace(models, attention=needed)
+            warnings.append(f"Attention {needed}: {os.path.basename(models.unet_name)} is trained for sparse VSA.")
         shift, shift_note = base_shift(models.unet_name, models.shift_video)
         if shift_note:
             models = dataclasses.replace(models, shift_video=shift)
@@ -2740,6 +2739,8 @@ class HawkService:
             scene_volume_db=settings.scene_volume_db,
             music_fade_seconds=settings.music_fade_seconds,
             mute_generated_music=settings.mute_generated_music,
+            first_frame=settings.first_frame or 0,
+            last_frame=settings.last_frame or 0,
         )
         if request.story is not None:
             # Planned here rather than by a node in the graph, so the provider chosen in Studio is the one that

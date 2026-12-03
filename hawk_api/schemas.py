@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 AspectRatio = Literal["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21", "match first picture"]
 Role = Literal["picture", "pose", "video", "audio", "video_soundtrack"]
 Continuity = Literal["off", "last_frame", "tail_5", "tail_22", "tail_39"]
-Attention = Literal["comfy default", "sage", "sol scheduled", "sol scheduled + sage"]
+Attention = Literal["comfy default", "sage", "sol scheduled", "sol scheduled + sage", "vsa", "vsa + sage"]
 
 
 class ReferenceIn(BaseModel):
@@ -88,6 +88,13 @@ class RenderSettings(BaseModel):
         None,
         description="Qwen3-VL MiniMax text encoder from list_options.text_encoders (file name or unique part). Default: the server's.",
     )
+    first_frame: int | None = Field(
+        None, ge=1, le=12,
+        description="Start the video exactly on this picture reference (1 = the first picture). On a reference model "
+        "it is anchored at frame 0 and still holds identity; on an FL2VA base model it is the model's first frame. "
+        "A script segment's own 'first_frame:' line overrides it.",
+    )
+    last_frame: int | None = Field(None, ge=1, le=12, description="End the video exactly on this picture reference.")
 
 
 class VideoRequest(BaseModel):

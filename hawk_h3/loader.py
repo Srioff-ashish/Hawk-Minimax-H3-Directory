@@ -24,7 +24,17 @@ from .lora_stack import apply_lora_stack, parse_lora_stack
 logger = logging.getLogger("HawkH3")
 
 NONE_FOUND = "(none found)"
-ATTENTION_MODES = ["comfy default", "sage", "sol scheduled", "sol scheduled + sage"]
+ATTENTION_MODES = ["comfy default", "sage", "sol scheduled", "sol scheduled + sage", "vsa", "vsa + sage"]
+#: VSA as FastH3 checkpoints are trained: 10% of video cubes kept, sparse from 20% of the schedule on.
+VSA_KEEP = 0.10
+VSA_START = 0.2
+
+
+def is_fl2va(unet_name: str) -> bool:
+    """A pure first/last-frame model: it reads no references. Hybrids (fl2va with ref2va's reference pathway put
+    back) are named "hybrid" and read references like ref2va does."""
+    stem = os.path.basename(unet_name or "").lower()
+    return "fl2va" in stem and "hybrid" not in stem and "ref2va" not in stem
 WEIGHT_DTYPES = ["default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"]
 
 
@@ -59,6 +69,7 @@ def apply_attention(model, mode: str, tau_start: float, tau_end: float):
     """
     applied: list[str] = []
 
+    # Sage first: VSA's declined (dense) calls run on whatever override is already installed.
     if mode.endswith("sage"):
         from comfy.ldm.modules import attention as comfy_attention
 
@@ -116,6 +127,22 @@ def apply_attention(model, mode: str, tau_start: float, tau_end: float):
             except Exception as exc:
                 logger.warning("HawkH3: Sol attention patch failed (%s); continuing without it.", exc)
                 model = before
+
+    if mode.startswith("vsa"):
+        # FastH3-based checkpoints (10Eros-Max beta6/beta7/v1) were trained against VSA's sparse pattern: run dense
+        # they show moving blotches. ComfyUI's own block-sparse node does it; its dense calls fall back to Sage.
+        try:
+            from comfy_extras.nodes_sparse_attention import apply_block_sparse_attention
+
+            model = apply_block_sparse_attention(
+                model, tau=1.3, topk_ratio=VSA_KEEP, vsa=True, start_percent=VSA_START, end_percent=1.0,
+                min_tokens=12288, dense_blocks=set(), sink_conditioning="exact_kv_and_rows", extra_tokens=0,
+                verbose=False,
+            )
+            applied.append(f"vsa {VSA_KEEP:.0%}")
+        except Exception as exc:  # an older ComfyUI, no comfy_kitchen, or no kernel for this GPU
+            logger.warning("HawkH3: VSA sparse attention unavailable (%s); continuing without it.", exc)
+        return model, applied
 
     # A backend that reports as applied but left no override in place is the failure that
     # started this: it looks fast in the summary and samples dense. Say so instead.
@@ -246,7 +273,8 @@ class HawkH3ModelLoader(io.ComfyNode):
             ).encode("utf-8")
         ).hexdigest()[:16]
 
-        pipe = {"model": model, "clip": clip, "vae": vae, "audio_vae": avae, "signature": signature}
+        pipe = {"model": model, "clip": clip, "vae": vae, "audio_vae": avae, "signature": signature,
+                "unet_name": unet_name, "fl2va": is_fl2va(unet_name)}
         loras = ", ".join(f"{e.name}@{e.strength:g}" for e in entries) or "none"
         summary = (
             f"model: {unet_name}\nclip: {clip_name}\nshift: video {shift_video:g} / audio {shift_audio:g}\n"

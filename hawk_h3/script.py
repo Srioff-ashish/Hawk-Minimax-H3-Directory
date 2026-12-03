@@ -80,6 +80,9 @@ class Segment:
     seed: int | None = None
     #: None inherits the Director's continuity setting.
     continuity: str | None = None
+    #: A connected picture (1-based) the segment starts / ends on exactly, or None.
+    first_frame: int | None = None
+    last_frame: int | None = None
 
 
 @dataclass
@@ -115,6 +118,9 @@ class Job:
     #: Frames of the previous segment anchored at frame 0 (0 for the first segment).
     tail_frames: int
     warnings: list[str] = field(default_factory=list)
+    #: Connected picture numbers anchored exactly at the first / last frame; 0 for none.
+    first_frame: int = 0
+    last_frame: int = 0
 
 
 # ----------------------------------------------------------------------- frames
@@ -209,6 +215,8 @@ def _from_json(data) -> Script:
                 poses=_parse_indices(item.get("poses"), "Pose", where),
                 seed=_parse_seed(item.get("seed"), where),
                 continuity=_parse_continuity(item.get("continuity"), where),
+                first_frame=_parse_frame(item.get("first_frame", item.get("start_frame")), where),
+                last_frame=_parse_frame(item.get("last_frame", item.get("end_frame")), where),
             )
         )
     return Script(segments, style)
@@ -216,7 +224,8 @@ def _from_json(data) -> Script:
 
 _SEPARATOR = re.compile(r"^\s*-{3,}\s*$", re.MULTILINE)
 _HEADER = re.compile(
-    r"^\s*(title|duration|seconds|pictures|images|videos|audios|poses|seed|continuity|style)\s*:\s*(.*?)\s*$",
+    r"^\s*(title|duration|seconds|pictures|images|videos|audios|poses|seed|continuity|style|first_frame|start_frame"
+    r"|last_frame|end_frame)\s*:\s*(.*?)\s*$",
     re.IGNORECASE,
 )
 
@@ -267,6 +276,8 @@ def _from_text(text: str) -> Script:
                 poses=_parse_indices(fields.get("poses"), "Pose", where),
                 seed=_parse_seed(fields.get("seed"), where),
                 continuity=_parse_continuity(fields.get("continuity"), where),
+                first_frame=_parse_frame(fields.get("first_frame", fields.get("start_frame")), where),
+                last_frame=_parse_frame(fields.get("last_frame", fields.get("end_frame")), where),
             )
         )
 
@@ -285,6 +296,19 @@ def _parse_seconds(value, where: str) -> float | None:
     if seconds <= 0:
         raise ScriptError(f"{where}: duration must be above 0 seconds.")
     return seconds
+
+
+def _parse_frame(value, where: str) -> int | None:
+    """'first_frame: 2' or '<Picture 2>': the connected picture a segment starts or ends on exactly."""
+    if value is None or (isinstance(value, str) and value.strip().lower() in ("", "none", "no", "-")):
+        return None
+    found = re.findall(r"\d+", str(value))
+    if len(found) != 1 or isinstance(value, bool):
+        raise ScriptError(f"{where}: first_frame / last_frame takes one picture number, got {value!r}.")
+    number = int(found[0])
+    if not 1 <= number <= LIMITS["Picture"]:
+        raise ScriptError(f"{where}: picture numbers run 1-{LIMITS['Picture']}; got {number}.")
+    return number
 
 
 def _parse_seed(value, where: str) -> int | None:
@@ -619,7 +643,11 @@ def build_jobs(
     seed_mode: str = "increment",
     pose_instruction: str = DEFAULT_POSE_INSTRUCTION,
     mute_music: bool = False,
+    first_frame: int = 0,
+    last_frame: int = 0,
 ) -> list[Job]:
+    """``first_frame`` / ``last_frame``: a connected picture the film starts / ends on exactly, for segments that
+    do not name their own."""
     """Validate the whole script up front, so a long run never dies at segment 7."""
     if continuity not in CONTINUITY_FRAMES:
         raise ScriptError(f"continuity must be one of {', '.join(CONTINUITY_MODES)}.")
@@ -691,8 +719,18 @@ def build_jobs(
             seconds = cap
         frames = frames_for_seconds(seconds)
 
+        start = segment.first_frame or (first_frame if index == 0 else 0)
+        end = segment.last_frame or (last_frame if index == len(script.segments) - 1 else 0)
+        for name, number in (("first_frame", start), ("last_frame", end)):
+            if number and number > available.get("Picture", 0):
+                raise ScriptError(
+                    f"{where}: {name} is picture {number} but only {available.get('Picture', 0)} "
+                    f"picture(s) are connected."
+                )
+
         mode = segment.continuity or continuity
-        tail = CONTINUITY_FRAMES[mode] if index > 0 else 0
+        # A segment that starts on an exact picture is a cut: the previous tail would fight it for frame 0.
+        tail = CONTINUITY_FRAMES[mode] if index > 0 and not start else 0
         if tail:
             limit = min(frames - 1, jobs[-1].frames)
             if tail > limit:
@@ -726,6 +764,8 @@ def build_jobs(
                 seed=seed & 0xFFFFFFFFFFFFFFFF,
                 tail_frames=tail,
                 warnings=warnings,
+                first_frame=start,
+                last_frame=end,
             )
         )
     return jobs

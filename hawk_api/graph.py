@@ -78,6 +78,9 @@ class RenderParams:
     scene_volume_db: float = 0.0
     music_fade_seconds: float = 2.0
     mute_generated_music: bool = True
+    #: Picture references (1-based) the film starts / ends on exactly; 0 for none.
+    first_frame: int = 0
+    last_frame: int = 0
 
 
 @dataclass
@@ -277,6 +280,8 @@ def add_director(g: PromptGraph, pipe: list, refs_node: str | None, script, para
         "scene_volume_db": params.scene_volume_db,
         "music_fade_seconds": params.music_fade_seconds,
         "mute_generated_music": params.mute_generated_music,
+        "first_frame": params.first_frame,
+        "last_frame": params.last_frame,
     }
     if refs_node:
         inputs["refs"] = link(refs_node)
