@@ -1350,6 +1350,13 @@ class AgentService:
                    and n.lower() not in (m.lower() for m in aka[:i])][-MAX_AKA:]
             if aka:
                 entry["aka"] = aka
+            me = member.get("me")  # None keeps it: the character the user plays, never voiced by the model
+            if bool(me if me is not None else before.get("me")):
+                if index == 0:
+                    raise RequestError("The first character is the one you talk to; make yourself another character.")
+                if any(m.get("me") for m in clean):
+                    raise RequestError("Only one character can be you.")
+                entry["me"] = True
             refs = member.get("refs")  # None keeps the character's identity pictures
             entry["refs"] = (self._check_refs(refs, kept=before.get("refs")) if refs is not None
                              else self._check_refs(before.get("refs"), strict=False))
@@ -2044,8 +2051,8 @@ class AgentService:
         session = self.get_session(session_id)
         if session["status"] in ("running", "stopping") or session_id in self._tasks:
             raise Conflict("The agent is still working on this chat. Wait, or stop it first.")
-        if len(cast_of(session)) < 2:
-            raise RequestError("Add a second character first: talking needs at least two.")
+        if sum(1 for m in cast_of(session) if not m.get("me")) < 2:
+            raise RequestError("Add a second character first: talking needs at least two (you don't count).")
         rounds = max(1, min(MAX_TALK_ROUNDS, int(rounds)))
         session["status"] = "running"
         session["talking"] = True
@@ -2750,6 +2757,14 @@ class AgentService:
                     reply["lines"] = recovered
                 else:
                     reply["narrator"] = True  # nobody is speaking: the UI shows it without a character's name
+            me = next((display_name(m, i, len(cast)) for i, m in enumerate(cast) if m.get("me")), "")
+            if me and reply.get("lines"):
+                # The user plays this character: a line in his name puts words in the user's mouth.
+                kept = [line for line in reply["lines"]
+                        if str(line.get("speaker") or "").strip().lower() != me.lower()]
+                if not kept and reply["lines"]:
+                    reply["narrator"] = True
+                reply["lines"] = kept
             # Word for word the last reply: ask again rather than store it, because storing it is what makes
             # the next one identical too. Not stored, so the retry sees the conversation it was meant to.
             why = "" if repeats or reply["actions"] else self._said_before(session_id, reply)
@@ -3061,7 +3076,11 @@ class AgentService:
         named = cast_talk.mentioned_all(text, names)
 
         of: list[dict] = []
+        me = next((names[i] for i, m in enumerate(cast) if m.get("me")), "")
         for who in (action.get("of") or ()) or subjects or ():
+            # A picture "of me" is of the character the user plays, when there is one.
+            if me and str(who).strip().lstrip("@").lower() in USER_OWNER_WORDS:
+                who = me
             found = self._resolve_owner(session, cast, names, str(who))
             if found and not any(p["member"] == found["member"] for p in of):
                 of.append({"name": found["name"], "member": found["member"]})
@@ -3122,8 +3141,10 @@ class AgentService:
         the description always got backwards.
         """
         found = []
+        me = next((i for i, m in enumerate(cast) if m.get("me")), None)
         for who in turn.get("of") or ():
-            index = find_member(cast, str(who))
+            # "the user" in a picture is the character the user plays (a character's own "me" is themselves).
+            index = me if str(who).strip().lower() in ("user", "the user") else find_member(cast, str(who))
             if index is not None and names[index] not in found:
                 found.append(names[index])
         if not found:
@@ -3929,10 +3950,20 @@ class AgentService:
                          "pose and place, never their face or body in words.")
             # Growth and private feelings are not here on purpose: see _state_text. They change nearly every
             # turn in an adaptive chat, and this block is the part of the prompt worth keeping byte-identical.
+            if member.get("me"):
+                people.append(f"- {member['display_name']} -- THIS IS THE USER, the character they play: "
+                              f"{member['persona'] or 'no description yet'} {face} You never write his lines, thoughts "
+                              f"or actions: the user does. The others talk to him as {member['display_name']}. When a "
+                              f"picture or video shows the user (\"me\", \"us\", \"the user\"), it shows "
+                              f"{member['display_name']}: name him in it, mark him in \"of\", and use his avatar like "
+                              f"any character's.")
+                continue
             people.append(f"- {member['display_name']}: {member['persona'] or 'no persona yet'} {face}")
-        names = ", ".join(member["display_name"] for member in view["cast"])
+        voiced = [member for member in view["cast"] if not member.get("me")]
+        names = ", ".join(member["display_name"] for member in voiced)
         return (
-            f"This chat is a group conversation. You voice a cast of {len(cast)} characters: {names}. The user talks to all of them.\n"
+            f"This chat is a group conversation. You voice a cast of {len(voiced)} character"
+            f"{'' if len(voiced) == 1 else 's'}: {names}. The user talks to all of them.\n"
             + "\n".join(people)
             + "\n\nGROUP CHAT RULES\n"
             "- Reply with \"lines\" instead of \"say\": {\"lines\": [{\"speaker\": \"<name>\", \"say\": \"...\"}], \"actions\": [], \"done\": true}. "

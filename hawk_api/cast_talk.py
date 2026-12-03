@@ -154,11 +154,14 @@ def mentioned(text: str, cast: list[dict], names: list[str], exclude: int | None
 def next_speaker(cast: list[dict], names: list[str], last_index: int | None, last_text: str, spoke: list[int]) -> int:
     """Who talks next: the character just named or asked; else whoever has waited longest (never the same twice).
     Naming yields to anyone passed over for more than a rotation, so two characters who keep naming each other
-    can't leave a third out of the conversation."""
-    order = [i for i in range(len(cast)) if i != last_index] or [0]
+    can't leave a third out of the conversation. The character the user plays ("me") never takes a turn."""
+    voiced = [i for i in range(len(cast)) if not cast[i].get("me")] or [0]
+    order = [i for i in voiced if i != last_index] or voiced
     waited = {i: (len(spoke) - 1 - max((n for n, s in enumerate(spoke) if s == i), default=-10_000)) for i in order}
     starved = [i for i in order if waited[i] >= max(STARVED_TURNS, len(cast))]  # never spoken counts as starved
     named = mentioned(last_text, cast, names, exclude=last_index)
+    if named is not None and named not in order:
+        named = None  # naming the user's character asks the user, not a turn for the model
     if named is not None and (not starved or named in starved):
         return named
     return max(starved or order, key=lambda i: (waited[i], -i))

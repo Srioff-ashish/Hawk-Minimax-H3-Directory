@@ -281,6 +281,8 @@ class CastMemberIn(BaseModel):
                                            "character never forgets (strings are rules). Omit to keep; [] clears.")
     refs: list[str] | None = Field(None, description="Identity pictures (face first, up to 4), attached to every image "
                                    "and video of this character. Omit to keep; [] clears.")
+    me: bool | None = Field(None, description="This is the character the user plays: never voiced by the model, and "
+                            "the one a picture of the user shows. One per chat, never the first. Omit to keep.")
 
 
 class AgentMemoryIn(BaseModel):

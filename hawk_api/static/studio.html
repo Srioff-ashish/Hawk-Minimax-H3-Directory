@@ -6661,7 +6661,7 @@
     $("agentWhispers").checked = !!session.whispers;
     hiddenPaint(session);
     $("agentMentions").hidden = !group;
-    $("agentMentions").innerHTML = group ? castOf(session).map((m) => `<button class="chip" type="button" data-mention="${esc(m.display_name)}">@${esc(m.display_name)}</button>`).join("") + `<span class="hint">talk to one, or write to everyone</span>` : "";
+    $("agentMentions").innerHTML = group ? castOf(session).filter((m) => !m.me).map((m) => `<button class="chip" type="button" data-mention="${esc(m.display_name)}">@${esc(m.display_name)}</button>`).join("") + `<span class="hint">talk to one, or write to everyone</span>` : "";
     const preview = $("agentAvatarPreview");
     preview.hidden = !session?.avatar_url;
     if (session?.avatar_url) preview.src = session.avatar_url;
@@ -6886,7 +6886,7 @@
   }
   //: The characters after the lead, as the Persona panel edits them.
   function draftFromCast() {
-    return castOf().slice(1).map((m) => ({ id: m.id, name: m.name || m.display_name, persona: m.persona, avatar_asset_id: m.avatar_asset_id || "", avatar_url: m.avatar_url }));
+    return castOf().slice(1).map((m) => ({ id: m.id, name: m.name || m.display_name, persona: m.persona, avatar_asset_id: m.avatar_asset_id || "", avatar_url: m.avatar_url, me: !!m.me }));
   }
   $("agentPersonaBtn").onclick = () => togglePersona($("agentPersonaPanel").hidden);
   $("agentPersonaClose").onclick = () => togglePersona(false);
@@ -6905,7 +6905,7 @@
     if (draft.length || castOf().length > 1) {
       const lead = castOf()[0] || {};
       fields = { cast: [{ id: lead.id, name: fields.name, persona: text, avatar_asset_id: currentSession()?.avatar_asset_id || "" },
-        ...draft.map(({ id, name, persona, avatar_asset_id }) => ({ id, name: name.trim(), persona, avatar_asset_id }))] };
+        ...draft.map(({ id, name, persona, avatar_asset_id, me }) => ({ id, name: name.trim(), persona, avatar_asset_id, me: !!me }))] };
     }
     if (await patchSession(fields)) { togglePersona(false); toast(draft.length ? "Characters saved" : "Persona saved", "For this chat only."); }
   };
@@ -7278,11 +7278,20 @@
             <input class="input" id="castName${i}" data-cast-field="name" maxlength="40" value="${esc(m.name || "")}" placeholder="e.g. Riya"></div>
           <div class="row"><button class="btn btn-sm" type="button" data-cast-act="avatar">Choose avatar</button>${m.avatar_asset_id ? `<button class="btn btn-sm btn-ghost" type="button" data-cast-act="noavatar">Remove avatar</button>` : ""}<button class="btn btn-sm btn-ghost" type="button" data-cast-act="remove">Remove</button></div>
         </div>
-        <textarea class="textarea" data-cast-field="persona" rows="2" style="min-height:56px" placeholder="Who is ${esc(m.name || "this character")}? Personality, how they talk, how they know the others">${esc(m.persona || "")}</textarea>
+        <textarea class="textarea" data-cast-field="persona" rows="2" style="min-height:56px" placeholder="${m.me ? "How you look in this story: age, build, face, hair, usual clothes" : `Who is ${esc(m.name || "this character")}? Personality, how they talk, how they know the others`}">${esc(m.persona || "")}</textarea>
+        <label class="check" title="The AI never speaks or acts as this character. When a picture or video shows you, it shows this character with his avatar. Give him a generated face: a photo of a real person is refused for adult scenes.">
+          <input type="checkbox" data-cast-me ${m.me ? "checked" : ""}> This is me — I play this character</label>
       </div>`).join("");
     $("castAdd").disabled = draft.length >= 3;
   }
   $("castAdd").onclick = () => { (agent.castDraft ||= []).push({ name: "", persona: "", avatar_asset_id: "" }); renderCastExtra(); $("castExtra").querySelector(".cast-card:last-child input")?.focus(); };
+  $("castExtra").addEventListener("change", (event) => {
+    if (!("castMe" in event.target.dataset)) return;
+    const index = Number(event.target.closest("[data-cast]").dataset.cast);
+    // Only one character can be you: ticking one clears the others.
+    agent.castDraft.forEach((m, i) => { m.me = i === index ? event.target.checked : false; });
+    renderCastExtra();
+  });
   $("castExtra").addEventListener("input", (event) => {
     const field = event.target.dataset.castField;
     const card = event.target.closest("[data-cast]");
