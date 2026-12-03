@@ -78,17 +78,43 @@ def load_secrets(required: tuple[str, ...], optional: tuple[str, ...] = ()) -> d
 
 # --------------------------------------------------------------------------- sage
 
-def build_sage(cache_root: str = WHEEL_CACHE, arch: str = "12.0", cuda: str = "13.0") -> str:
-    """SageAttention built against this runtime's torch, cached on Drive per torch + Python version.
+def gpu_arch() -> str:
+    """This GPU's compute capability as TORCH_CUDA_ARCH_LIST wants it: "12.0" on Blackwell, "8.0" on an A100,
+    "9.0" on an H100. "12.0" when no GPU answers (the notebook's original target)."""
+    try:
+        import torch
+
+        major, minor = torch.cuda.get_device_capability()
+        return f"{major}.{minor}"
+    except Exception:
+        return "12.0"
+
+
+def torch_cuda() -> str:
+    """The CUDA version this torch was built for ("12.8", "13.0"), whose nvcc builds Sage."""
+    try:
+        import torch
+
+        return ".".join(str(torch.version.cuda or "13.0").split(".")[:2])
+    except Exception:
+        return "13.0"
+
+
+def build_sage(cache_root: str = WHEEL_CACHE, arch: str | None = None, cuda: str | None = None) -> str:
+    """SageAttention built against this runtime's torch, cached on Drive per torch + Python version + GPU arch.
 
     The notebook's own recipe: nvcc for the torch's CUDA, source switched to C++20 (torch 2.14 headers need it),
-    built for one GPU arch, checked with one real call on the GPU before the wheel is cached."""
+    built for this GPU's arch, checked with one real call on the GPU before the wheel is cached. The arch is read
+    off the GPU: a wheel built for a Blackwell G4 has no kernels for an A100, and the cache used to hand that
+    same wheel to both."""
     from importlib.metadata import version
 
+    arch = arch or gpu_arch()
+    cuda = cuda or torch_cuda()
     torch_version = version("torch")
     python = f"py{sys.version_info.major}{sys.version_info.minor}"
-    cache = f"{cache_root}/sage-2.2.0-torch{torch_version}-{python}"
-    print("torch", torch_version, "| cache", cache, flush=True)
+    cache = f"{cache_root}/sage-2.2.0-torch{torch_version}-{python}" + ("" if arch == "12.0" else f"-sm{arch.replace('.', '')}")
+    print("torch", torch_version, "| CUDA", cuda, "| GPU arch", arch, "| cache", cache, flush=True)
     _sh(f"{sys.executable} -m pip uninstall -y -q sageattention || true", quiet=True)
     cached = glob.glob(f"{cache}/sageattention-*.whl")
     wheel = cached[0] if cached else ""
