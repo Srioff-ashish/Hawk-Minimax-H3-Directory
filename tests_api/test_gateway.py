@@ -641,6 +641,12 @@ class Gateway(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any("vsa" in w.lower() for w in job.get("warnings") or []), job.get("warnings"))
         director = next(n for n in self.fake.prompts[job["id"]].values() if n["class_type"] == "HawkH3Director")
         self.assertEqual((director["inputs"]["first_frame"], director["inputs"]["last_frame"]), (1, 1))
+        # Opening on a picture takes its shape: a portrait still in the 16:9 default lost both heads to the crop.
+        self.assertEqual(director["inputs"]["aspect_ratio"], "match first picture")
+        named = (await self.http.post("/v1/videos", json={"script": "A", "settings": {
+            "first_frame": 1, "aspect_ratio": "16:9"}})).json()
+        director = next(n for n in self.fake.prompts[named["id"]].values() if n["class_type"] == "HawkH3Director")
+        self.assertEqual(director["inputs"]["aspect_ratio"], "16:9", "a frame the request names is kept")
         asked = (await self.http.post("/v1/videos", json={"script": "A", "settings": {
             "unet_name": "beta7", "attention": "sage"}})).json()
         loader = next(n for n in self.fake.prompts[asked["id"]].values() if n["class_type"] == "HawkH3ModelLoader")

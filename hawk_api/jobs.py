@@ -2720,11 +2720,18 @@ class HawkService:
             if not await self.ensure_asset_on_disk(music):  # loaded from the same folder, lost the same way
                 raise RequestError(self._lost_files_message([music.get("filename") or music["id"]]))
             music_path = music["path"]
+        # A video that opens on an exact picture takes that picture's shape unless the request named a frame:
+        # a portrait still opened in the 16:9 default was cropped to a landscape strip that cut off both heads.
+        aspect_ratio = settings.aspect_ratio
+        opens_on_picture = bool(settings.first_frame) or bool(
+            script_text and re.search(r"^\s*(first_frame|start_frame)\s*:", script_text, re.MULTILINE | re.IGNORECASE))
+        if opens_on_picture and "aspect_ratio" not in settings.model_fields_set:
+            aspect_ratio = "match first picture"
         params = graphs.RenderParams(
             run_name=f"api_{job_id.replace('-', '')[:16]}",
             seed=seed,
             steps=steps,
-            aspect_ratio=settings.aspect_ratio,
+            aspect_ratio=aspect_ratio,
             megapixels=settings.megapixels,
             default_seconds=settings.default_seconds,
             sampler_name=sampler_name,
