@@ -114,6 +114,9 @@ PH3_MAX_REFS = 8
 #: diffusion model itself is not installed; applied through LoraLoaderBypassModelOnly, as in their workflows.
 PH3_LORA = re.compile(r"p[-_ ]?h3[-_ ]?image[-_ ]?lora", re.IGNORECASE)
 PH3_BASE_UNET = re.compile(r"minimax[-_ ]?h3[-_ ]?fl2va", re.IGNORECASE)
+#: Any FL2VA checkpoint, the stock one or a fine-tune ("10Eros_Max_H3_FL2VA-INT8-ConvRot"): what Studio offers as
+#: a base for P-H3-Image.
+FL2VA_UNET = re.compile(r"fl2va", re.IGNORECASE)
 PH3_UPSAMPLER = re.compile(r"p[-_ ]?h3[-_ ]?image[-_ ]?prompt[-_ ]?upsampler", re.IGNORECASE)
 PH3_UPSAMPLER_LENGTH = {"t2i": 2048, "edit": 3072}
 #: The 8 MP sizes Pruna recommends, by the aspect-ratio names the upsampler understands.
@@ -857,7 +860,21 @@ class LocalImageEngine:
         both are on the pod (``files["lora"]`` then names the LoRA). And it needs PH3ImageConditioning, which
         only recent ComfyUI has -- checked once the files are all there, so a pod without them makes no call.
         """
-        if "unet" not in files:
+        store = getattr(self.service, "image_engines", None)
+        chosen = store.ph3_base() if store is not None and hasattr(store, "ph3_base") else ""
+        if chosen:
+            # Studio picked the model P-H3 runs on: Pruna's LoRA on that model, even with P-H3-Image installed.
+            base = next((u for u in unets if u == chosen or u.rsplit("/", 1)[-1] == chosen.rsplit("/", 1)[-1]), None)
+            lora = next((f for f in await self.service.available_models("loras")
+                         if PH3_LORA.search(f.rsplit("/", 1)[-1])), None)
+            files.pop("unet", None)
+            missing = [m for m in missing if not m.startswith("diffusion_models/")]
+            if base and lora:
+                files.update(unet=base, lora=lora)
+            else:
+                missing += ([] if base else [f"diffusion_models/{chosen} (the base chosen for P-H3-Image)"]) + \
+                           ([] if lora else ["loras/p-h3-image_lora_bf16.safetensors (to run P-H3-Image on that base)"])
+        elif "unet" not in files:
             base = pick_model(getattr(self.settings, "ph3_base_unet", ""), unets, PH3_BASE_UNET)
             lora = next((f for f in await self.service.available_models("loras")
                          if PH3_LORA.search(f.rsplit("/", 1)[-1])), None)

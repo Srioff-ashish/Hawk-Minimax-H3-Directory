@@ -1159,6 +1159,27 @@ class PH3StatusAndLoras(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status["files"]["unet"], "minimax_h3_fl2va_bf16.safetensors", "FL2VA, never ref2va")
         self.assertEqual(status["files"]["lora"], PH3_LORA_FILE)
 
+    async def test_a_chosen_base_runs_pruna_lora_on_it_even_with_p_h3_installed(self):
+        # Stock P-H3 was never trained on adult images; on 10Eros-Max FL2VA as a LoRA it renders them.
+        eros = "10Eros_Max_H3_FL2VA-INT8-ConvRot.safetensors"
+        models = dict(self.FULL, diffusion_models=[PH3_FILES["unet"], eros], loras=[PH3_LORA_FILE])
+        engine = self.engine(models)
+        engine.service.image_engines.save(ph3_base=eros)
+        status = await engine.status("ph3")
+        self.assertTrue(status["installed"], status["missing"])
+        self.assertEqual((status["files"]["unet"], status["files"]["lora"]), (eros, PH3_LORA_FILE))
+        engine.service.image_engines.save(ph3_base="")
+        self.assertEqual((await engine.status("ph3"))["files"]["unet"], PH3_FILES["unet"], "back to Pruna's own")
+
+    async def test_a_chosen_base_that_is_missing_says_what_to_download(self):
+        models = dict(self.FULL, loras=[])
+        engine = self.engine(models)
+        engine.service.image_engines.save(ph3_base="10Eros_Max_H3_FL2VA-INT8-ConvRot.safetensors")
+        status = await engine.status("ph3")
+        self.assertFalse(status["installed"])
+        self.assertTrue(any("10Eros_Max_H3_FL2VA" in m for m in status["missing"]), status["missing"])
+        self.assertTrue(any("p-h3-image_lora" in m for m in status["missing"]), status["missing"])
+
     async def test_missing_model_names_both_ways_to_fix_it(self):
         status = await self.engine(dict(self.FULL, diffusion_models=[])).status("ph3")
         self.assertFalse(status["installed"])

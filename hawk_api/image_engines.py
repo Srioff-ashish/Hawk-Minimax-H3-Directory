@@ -368,6 +368,10 @@ DEFAULTS = {
     #: P-H3-Image's prompt upsampler (a Qwen3.5-9B from Pruna) turns a short request into the full prompt the
     #: model renders well. On by default, as in every one of Pruna's workflows; a missing file is a warning.
     "ph3_upsampler": True,
+    #: The H3 model P-H3-Image runs on. "" is Pruna's own P-H3-Image diffusion model. A file name (an FL2VA
+    #: checkpoint in models/diffusion_models) runs it as Pruna's p-h3-image LoRA on that model instead -- the
+    #: way to get P-H3's look from a base trained on adult material (10Eros-Max FL2VA), which the stock one is not.
+    "ph3_base": "",
 }
 BUSY_MODES = ("wait", "fall_through")
 MAX_WAIT_SECONDS = 300  # matches local_images.WAIT_SECONDS: waiting longer than one render is pointless
@@ -424,6 +428,7 @@ class ImageEngineStore:
             "pick_takes": self.pick_takes(),
             "qwen21_pe": self.qwen21_pe(),
             "ph3_upsampler": self.ph3_upsampler(),
+            "ph3_base": self.ph3_base(),
         }
 
     def confirm_paid(self) -> bool:
@@ -445,6 +450,11 @@ class ImageEngineStore:
         """Whether P-H3-Image runs its prompt upsampler before generating or editing."""
         stored = self._load().get("ph3_upsampler")
         return DEFAULTS["ph3_upsampler"] if not isinstance(stored, bool) else stored
+
+    def ph3_base(self) -> str:
+        """The diffusion model P-H3-Image runs on as a LoRA, or "" for Pruna's own P-H3-Image model."""
+        stored = self._load().get("ph3_base")
+        return stored.strip() if isinstance(stored, str) else DEFAULTS["ph3_base"]
 
     def defaults(self, family: str) -> list[dict] | None:
         """LoRAs this family attaches on its own, or None when the user has never set them.
@@ -562,7 +572,7 @@ class ImageEngineStore:
         return cleaned
 
     def save(self, *, generate=None, edit=None, busy_mode=None, busy_max_wait_seconds=None, defaults=None,
-             confirm_paid=None, pick_takes=None, qwen21_pe=None, ph3_upsampler=None) -> dict:
+             confirm_paid=None, pick_takes=None, qwen21_pe=None, ph3_upsampler=None, ph3_base=None) -> dict:
         """Update the parts that were given. Anything left as None keeps its current value."""
         with self._lock:
             current = self.settings()
@@ -586,6 +596,11 @@ class ImageEngineStore:
                 current["qwen21_pe"] = bool(qwen21_pe)
             if ph3_upsampler is not None:
                 current["ph3_upsampler"] = bool(ph3_upsampler)
+            if ph3_base is not None:
+                base = str(ph3_base).strip()
+                if base and (not base.endswith(".safetensors") or ".." in base):
+                    raise SettingsError(f"{base!r}: name a .safetensors file in models/diffusion_models, or leave it empty.")
+                current["ph3_base"] = base
             stored_defaults = dict(self._load().get("defaults") or {})
             for family, entries in (defaults or {}).items():
                 stored_defaults[family] = self._clean_defaults(family, entries or [])

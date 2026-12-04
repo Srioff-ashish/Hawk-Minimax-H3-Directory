@@ -242,6 +242,10 @@ class ImageEngineSettings(BaseModel):
     qwen21_pe: bool | None = Field(
         None, description="Run Qwen Image 2.1's prompt enhancer (a local Qwen3.5-9B) over the prompt first. Slower; "
                           "needs the qwen3.5_9b_qwen_image_2.1_pe_t2i / _pe_i2i files in models/text_encoders.")
+    ph3_base: str | None = Field(
+        None, description="The H3 model P-H3-Image runs on: '' for Pruna's own P-H3-Image model, or an FL2VA checkpoint "
+                          "in models/diffusion_models (e.g. 10Eros_Max_H3_FL2VA-INT8-ConvRot.safetensors) to run Pruna's "
+                          "p-h3-image LoRA on it -- P-H3's look on a base trained on adult material.")
     ph3_upsampler: bool | None = Field(
         None, description="Run P-H3-Image's prompt upsampler (a local Qwen3.5-9B) over the prompt first. On by "
                           "default; needs p-h3-image_prompt_upsampler_*.safetensors in models/text_encoders.")
