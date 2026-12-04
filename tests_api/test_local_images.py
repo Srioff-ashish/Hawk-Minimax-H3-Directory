@@ -1171,6 +1171,20 @@ class PH3StatusAndLoras(unittest.IsolatedAsyncioTestCase):
         engine.service.image_engines.save(ph3_base="")
         self.assertEqual((await engine.status("ph3"))["files"]["unet"], PH3_FILES["unet"], "back to Pruna's own")
 
+    async def test_h3_video_loras_reach_p_h3_only_on_an_h3_base(self):
+        # On 10Eros-Max FL2VA, P-H3 is the H3 transformer plus Pruna's LoRA, so the H3 NSFW all-in-one fits it.
+        eros = "10Eros_Max_H3_FL2VA-INT8-ConvRot.safetensors"
+        nsfw = "h3/HMNSFW_AIO_V25.safetensors"
+        models = dict(self.FULL, diffusion_models=[PH3_FILES["unet"], eros], loras=[PH3_LORA_FILE, nsfw])
+        engine = self.engine(models)
+        engine.service.image_engines.save(ph3_base=eros)
+        chosen, _, _ = await engine.resolve_loras([{"name": "HMNSFW_AIO_V25", "strength": 0.8}], family="ph3")
+        self.assertEqual(chosen, [(nsfw, 0.8)])
+        self.assertNotIn("HMNSFW_AIO_V25.safetensors", await engine.lora_basenames(), "still a video LoRA for renders")
+        engine.service.image_engines.save(ph3_base="")
+        with self.assertRaises(li.LocalImageError):  # Pruna's own reduced P-H3: an H3 LoRA does not fit it
+            await engine.resolve_loras([{"name": "HMNSFW_AIO_V25"}], family="ph3")
+
     async def test_a_chosen_base_that_is_missing_says_what_to_download(self):
         models = dict(self.FULL, loras=[])
         engine = self.engine(models)

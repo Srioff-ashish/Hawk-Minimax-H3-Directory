@@ -970,6 +970,27 @@ class LocalImageEngine:
                 items.append(ImageLora(file=name, kind=guess_kind(base), label=base, installed=True, family=found))
         return [item for item in items if not family or item.family == family]
 
+    async def _h3_loras_for_ph3(self) -> list[ImageLora]:
+        """MiniMax H3 video LoRAs, offered to P-H3-Image only while it runs as Pruna's LoRA on an H3 model.
+
+        On an H3 base (10Eros-Max FL2VA) P-H3 is that video transformer plus Pruna's LoRA, so an H3 LoRA fits it
+        layer for layer -- the NSFW all-in-one is the point. Pruna's own P-H3-Image is a reduced H3 they ship
+        separately, and an H3 LoRA is not offered there. Kept out of the catalogue itself, which decides what
+        video renders may load, so the video side's LoRAs are unchanged.
+        """
+        try:
+            if not (await self.status("ph3")).get("files", {}).get("lora"):
+                return []
+            files = await self.service.available_models("loras")
+        except Exception:  # ComfyUI down: the render is about to fail more loudly than this
+            return []
+        found = []
+        for name in files:
+            base = name.rsplit("/", 1)[-1]
+            if image_engines.family_of(name) == "h3" and not PH3_LORA.search(base) and not EDIT_LORA.search(base):
+                found.append(ImageLora(file=name, kind=guess_kind(base), label=base, installed=True, family="ph3"))
+        return found
+
     async def lora_basenames(self, family: str = "") -> set[str]:
         """File names in models/loras that belong to images rather than to video renders.
 
@@ -1013,6 +1034,8 @@ class LocalImageEngine:
         """
         requested = list(requested or [])
         items = [item for item in await self.catalogue(family) if item.installed]
+        if family == "ph3":
+            items += await self._h3_loras_for_ph3()
         automatic: set[str] = set()
         # Read before anything is attached: whether the *request* names an adult LoRA is what decides if the
         # family's adult defaults step aside, and the base LoRAs appended below must not change that answer.
