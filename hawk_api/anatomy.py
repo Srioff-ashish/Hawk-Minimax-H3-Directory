@@ -17,15 +17,32 @@ NUDE_MAN_RULE = ("Every nude man in this shot has his own erect penis, attached 
                  "beneath it, visible whenever his groin is in frame; never a smooth or missing groin.")
 
 _MAN = re.compile(r"\b(man|men|male|males|guy|guys|boyfriend|husband|he|him|his|himself)\b", re.I)
-_NUDE = re.compile(r"\b(nude|naked|undress\w*|unclothed|bare[- ]chested|topless|strips?|stripped|sex|sexual|"
-                   r"penetrat\w*|\w*fuck\w*|blowjob|fellatio|handjob|cunnilingus|oral sex|thrust\w*|"
-                   r"penis|cock|dick|erection|erect|cum\w*|ejaculat\w*|doggy\w*|missionary|cowgirl)\b", re.I)
+# Topless / bare-chested are left out: a man shown bare above the waist has no groin in question.
+_NUDE_WORDS = (r"nude|naked|nudity|undress\w*|unclothed|strips?|stripped|sex|sexual|"
+               r"penetrat\w*|\w*fuck\w*|blowjob|fellatio|handjob|cunnilingus|oral sex|thrust\w*|"
+               r"penis|cock|dick|erection|erect|cum\w*|ejaculat\w*|doggy\w*|missionary|cowgirl")
+_NUDE = re.compile(rf"\b({_NUDE_WORDS})\b", re.I)
+# A nude word that is denied ("never undresses", "no male nudity", "not naked") says the man stays clothed.
+_DENIED = re.compile(rf"\b(?:no|not|never|without|nor)\b(?:\s+\w+){{0,3}}?\s+(?:{_NUDE_WORDS})\b", re.I)
+_SENTENCE = re.compile(r"(?<=[.!?;:])\s+|\n+")
 # Where the sound sections of a six-section H3 prompt begin; the rule goes in front of them.
 _SOUND = re.compile(r"\n\s*overall_soundscape\s*:", re.I)
 
 
+def _shows_nude_man(text: str) -> bool:
+    """True when one sentence puts a man together with nudity or sex.
+
+    Checked sentence by sentence, so "she is naked ... he holds the phone" in different sentences, or a clothed
+    photographer next to a nude woman, does not count; denied nudity ("he never undresses") is ignored.
+    """
+    for sentence in _SENTENCE.split(text):
+        if _MAN.search(sentence) and _NUDE.search(_DENIED.sub(" ", sentence)):
+            return True
+    return False
+
+
 def needs_rule(text: str) -> bool:
-    return bool(text) and NUDE_MAN_RULE not in text and bool(_MAN.search(text)) and bool(_NUDE.search(text))
+    return bool(text) and NUDE_MAN_RULE not in text and _shows_nude_man(text)
 
 
 def add_rule(text: str) -> str:

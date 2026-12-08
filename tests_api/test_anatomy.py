@@ -27,6 +27,21 @@ class AnatomyRuleTests(unittest.TestCase):
                      ""):
             assert anatomy.add_rule(text) == text
 
+    def test_clothed_man_beside_a_nude_woman_is_left_alone(self):
+        # The rooftop shoot that drew a penis on the woman: a clothed photographer, a topless woman.
+        text = ("<Subject 2> is a young adult man, the photographer, seen only from behind: black t-shirt, "
+                "dark jeans. Only his back is visible; he stays fully clothed and never undresses.\n"
+                "She unties the knot and stretches the ends apart until her breasts are fully bare. "
+                "She is nude from the waist up. <Subject 2> only nudges his phone.\n"
+                "The only nudity is her bare breasts; no male nudity anywhere, he is not naked.")
+        assert anatomy.add_rule(text) == text
+
+    def test_man_and_sex_in_one_sentence_still_counts(self):
+        for text in ("She rides him slowly, penetrating herself on him.",
+                     "He thrusts into her from behind.",
+                     "<Subject 2> is a nude man."):
+            assert NUDE_MAN_RULE in anatomy.add_rule(text), text
+
     def test_rule_is_added_once(self):
         once = anatomy.add_rule(SIX)
         assert anatomy.add_rule(once) == once
