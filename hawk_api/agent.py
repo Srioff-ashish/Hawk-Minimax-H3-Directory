@@ -479,7 +479,7 @@ def asks_to_make(text: str) -> bool:
 #: Engine names a user types. Only distinctive ones: "best", "fast" or "local" in a sentence are not a choice
 #: of engine; "turbo" and "flash" count only right after the word engine.
 _ENGINE_NAMED = re.compile(
-    r"\b(krea ?2|krea|z-?image|z image|zit|p-?h3|qwen ?2\.1|qwen21|qwen|seedream[- ](?:flash|lite)|seedream|"
+    r"\b(krea ?2|krea|z-?image|z image|zit|p-?h3|qwen ?2\.1|qwen21|qwen|seedream[- ](?:flash|lite)|seedream[- ]?v?5\.5|seedream|"
     r"nano[- ]banana(?:[- ](?:pro|lite))?)\b|\bengine\s*[:=]?\s*\"?(turbo|flash|lite)\b",
     re.IGNORECASE)
 
@@ -528,7 +528,8 @@ def named_engine(text: str) -> str:
         return ""
     word = (found.group(1) or found.group(2) or "").lower().replace(" ", "-")
     word = {"krea-2": "krea2", "z-image": "zimage", "zit": "zimage", "p-h3": "ph3", "qwen-2.1": "qwen21",
-            "nano-banana-pro": "nano-banana-pro", "flash": "seedream-flash", "lite": "seedream-lite"}.get(word, word)
+            "nano-banana-pro": "nano-banana-pro", "flash": "seedream-flash", "lite": "seedream-lite",
+            "seedream5.5": "seedream-5.5", "seedreamv5.5": "seedream-5.5"}.get(word, word)
     return image_engines.resolve(word)
 
 

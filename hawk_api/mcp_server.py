@@ -133,7 +133,7 @@ def build_mcp(service: HawkService, drive=None, imports=None, manhwa=None, stori
         "installed and ComfyUI is idle), then local Krea 2, then Atlas z-image/turbo (about $0.01), then Seedream "
         "v5.0 Pro; with reference images it edits with Qwen Image 2.1, then Krea 2, then Seedream. engine 'qwen21', "
         "'krea2', 'zimage', 'ph3' (P-H3-Image: 8 MP, edits with up to 8 images, <Picture N> tags), 'local', "
-        "'turbo', 'seedream' or 'seedream-lite' picks one ('klein' still "
+        "'turbo', 'seedream', 'seedream-lite' or 'seedream-5.5' (Seedream v5.5: 2K for about $0.025, edit about $0.03) picks one ('klein' still "
         "resolve, to qwen21). Seedream Pro costs about $0.036 an image up to 2.36 MP and $0.072 above (e.g. "
         "2048x2048), so stay at 1536x1536 or smaller unless the user wants high resolution; Lite gives 2K+ for about "
         "$0.032, a little below Pro in quality. 'nano-banana' (Google Nano Banana 2, about $0.067) and "

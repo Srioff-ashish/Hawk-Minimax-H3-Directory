@@ -417,6 +417,8 @@ The server always appends a short, non-editable **platform rules** block (no sex
 | `auto` / `local`, with `reference_asset_ids` | Krea 2 Identity Edit on the pod | 1 image, or 2 (the scene first, then the person to place in it). Free, keeps a face while changing outfit, pose, scene, light or style; `ref_boost` is the likeness dial (4 default, 1 looser, above about 8 fights removals). Falls back to Seedream edit when not installed, busy, or given more than 2 images. |
 | `seedream` / `turbo`, with `reference_asset_ids` | `bytedance/seedream-v5.0-pro/edit` | Up to 10 images. z-image can't edit, so `turbo` switches here and says so in `note`. |
 | `seedream-lite`, with `reference_asset_ids` | `bytedance/seedream-v5.0-lite/edit` | Same as Lite above. |
+| `seedream-5.5` | Atlas `bytedance/seedream-v5.5/text-to-image` | Pro's successor: more natural faces and bodies. 2K presets by default (2:3 is 1664x2496), about $0.0245 an image; a request above 4.5 MP takes the 3K preset (up to 3840x2160). No seed. Off in the ladders until switched on in Studio. |
+| `seedream-5.5`, with `reference_asset_ids` | `bytedance/seedream-v5.5/edit` | Up to 10 images, about $0.03 an image. The output does not follow the input's shape, so pass `size` to keep it. |
 
 #### P-H3-Image
 

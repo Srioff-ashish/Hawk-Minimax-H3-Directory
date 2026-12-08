@@ -138,14 +138,15 @@ class ImageRequest(BaseModel):
         "with the scene first and the person second; Seedream edit takes up to 10.")
     model: str | None = Field(None, description="Atlas image model or alias: 'turbo' (z-image/turbo, the text-to-image default: fast, ~$0.01, no edits) "
                               "'seedream' (Seedream v5.0 Pro: best quality, ~$0.036 up to 2.36 MP, ~$0.072 above) or 'seedream-lite' "
-                              "(Seedream v5.0 Lite: 2K+ output for ~$0.032). Reference images use the matching Seedream edit.")
+                              "(Seedream v5.0 Lite: 2K+ output for ~$0.032) or 'seedream-5.5' (Seedream v5.5: 2K, ~$0.025, edit ~$0.03). "
+                              "Reference images use the matching Seedream edit.")
     size: str | None = Field(None, description="e.g. 1024x1536 or 1536x1536 (z-image: 512-2048 a side). Seedream snaps to its nearest preset: up to 2.36 MP "
                       "stays in Pro's cheaper 1.5K tier (e.g. 1328x1776); larger, like 2048x2048, bills the 2K tier at twice the price. Omit for the default.")
     n: int = Field(1, ge=1, le=4, description="How many images.")
     seed: int | None = Field(None, ge=0)
     engine: str | None = Field(None, description="auto (default: local Qwen Image 2.1 when idle, then "
                                "Krea 2, then Z-Image, then z-image/turbo, then Seedream; with references it starts at Qwen "
-                               "Image 2.1), or one of qwen21, krea2, zimage, ph3, local, turbo, seedream, seedream-lite, "
+                               "Image 2.1), or one of qwen21, krea2, zimage, ph3, local, turbo, seedream, seedream-lite, seedream-5.5, "
                                "nano-banana, nano-banana-pro, nano-banana-lite. 'klein' still resolves, to qwen21. The Nano Banana engines "
                                "(Google) take SFW requests only: an SFW check runs first, and anything it does not pass "
                                "goes to the next engine in the ladder, or fails when one is pinned.")

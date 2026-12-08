@@ -79,6 +79,7 @@ IMAGE_LITE_MODEL = image_engines.IMAGE_LITE_MODEL
 IMAGE_LITE_EDIT_MODEL = image_engines.IMAGE_LITE_EDIT_MODEL
 IMAGE_FLASH_MODEL = image_engines.IMAGE_FLASH_MODEL
 IMAGE_FAST_MODEL = image_engines.IMAGE_FAST_MODEL
+IMAGE_V55_MODEL = image_engines.IMAGE_V55_MODEL
 #: Aliases for the ``model`` field (an Atlas model id), which is not the same vocabulary as ``engine``:
 #: model "z-image" still means the Atlas one, while engine "z-image" now means the local engine.
 IMAGE_ALIASES = {
@@ -87,6 +88,7 @@ IMAGE_ALIASES = {
     "seedream": IMAGE_MODEL, "quality": IMAGE_MODEL, "best": IMAGE_MODEL,
     "seedream-lite": IMAGE_LITE_MODEL, "lite": IMAGE_LITE_MODEL,
     "seedream-flash": IMAGE_FLASH_MODEL, "flash": IMAGE_FLASH_MODEL,
+    "seedream-5.5": IMAGE_V55_MODEL, "seedream-v5.5": IMAGE_V55_MODEL, "seedream55": IMAGE_V55_MODEL,
 }
 # Seedream 5 sizes (Atlas presets). Pro bills by output pixels: up to 2.36 MP is the 1.5K tier, above it the 2K tier at
 # twice the price, so Pro stays at 1.5K unless a bigger size is asked for. Lite starts at 2K.
@@ -98,8 +100,16 @@ SEEDREAM_LITE = ((2048, 2048), (2304, 1728), (1728, 2304), (2848, 1600), (1600, 
 SEEDREAM_FLASH = ((2048, 2048), (2368, 1776), (1776, 2368), (2816, 1584), (1584, 2816), (2496, 1664), (1664, 2496),
                   (3136, 1344), (1536, 1536), (1792, 1344), (1344, 1792), (2048, 1152), (1152, 2048), (1872, 1248),
                   (1248, 1872), (2352, 1008))
+# Seedream 5.5: the 2K tier, and the 3K "max" tier for a request above 4.5 MP.
+SEEDREAM_V55_2K = ((2048, 2048), (2368, 1776), (1776, 2368), (2816, 1584), (1584, 2816), (2496, 1664), (1664, 2496),
+                   (3136, 1344))
+SEEDREAM_V55_MAX = ((2880, 2880), (3264, 2448), (2448, 3264), (3840, 2160), (2160, 3840), (3504, 2336), (2336, 3504),
+                    (4368, 1872))
+SEEDREAM_V55_2K_PIXELS = 4_460_544
 # Estimated USD per image on Atlas (discounted list prices, Sept 2026); reported as cost_usd so the agent can budget.
 IMAGE_PRICES = {"z-image": 0.01, "pro-1.5k": 0.036, "pro-2k": 0.072, "lite": 0.032, "flash": 0.018,
+                # shortcut: Atlas 2K-tier list prices (Dec 2026, page shows one price); 3K billed the same here until known
+                "v55": 0.0245, "v55-edit": 0.0301,
                 # Google's 1K prices; bigger outputs bill higher, see google_images.PRICES
                 "nano-banana": google_images.price("nano-banana"),
                 "nano-banana-pro": google_images.price("nano-banana-pro"),
@@ -128,7 +138,9 @@ def seedream_size(model: str, size: str | None) -> tuple[str, str]:
     if size and parsed is None:
         raise RequestError(f"size {size!r} should look like 1024x1536.")
     width, height = parsed or (1024, 1536)
-    if "lite" in model:
+    if "v5.5" in model:
+        presets, tier = (SEEDREAM_V55_MAX if width * height > SEEDREAM_V55_2K_PIXELS else SEEDREAM_V55_2K), "v55"
+    elif "lite" in model:
         presets, tier = SEEDREAM_LITE, "lite"
     elif "flash" in model:
         presets, tier = SEEDREAM_FLASH, "flash"
@@ -1875,7 +1887,8 @@ class HawkService:
                       "quality": IMAGE_MODEL, "edit": IMAGE_EDIT_MODEL, "lite": IMAGE_LITE_MODEL, "flash": IMAGE_FLASH_MODEL,
                       "prices_usd": {"z-image/turbo": IMAGE_PRICES["z-image"], "seedream 1.5K (up to 2.36 MP)": IMAGE_PRICES["pro-1.5k"],
                                      "seedream 2K": IMAGE_PRICES["pro-2k"], "seedream-lite (2K+)": IMAGE_PRICES["lite"],
-                                     "seedream-flash (any size, up to 3K)": IMAGE_PRICES["flash"]}},
+                                     "seedream-flash (any size, up to 3K)": IMAGE_PRICES["flash"],
+                                     "seedream-5.5 (2K)": IMAGE_PRICES["v55"], "seedream-5.5 edit": IMAGE_PRICES["v55-edit"]}},
             "google": {"configured": self.google.configured, "sfw_only": True,
                        "models": {e.id: e.google_model for e in image_engines.ENGINES.values() if e.google},
                        # the vision role, on the chat provider: the check never goes to Google
@@ -2114,9 +2127,12 @@ class HawkService:
             each = IMAGE_PRICES["z-image"]
         else:
             payload["size"], tier = seedream_size(model, size)
+            v55 = "v5.5" in model
             if references:
-                payload["images"] = references
-            payloads = [{**payload, **({"seed": seed + index} if seed is not None else {})} for index in range(count)]
+                payload["reference_images" if v55 else "images"] = references
+                tier = "v55-edit" if v55 else tier
+            # 5.5's schema has no seed
+            payloads = [{**payload, **({"seed": seed + index} if seed is not None and not v55 else {})} for index in range(count)]
             each = IMAGE_PRICES.get(tier, 0.0) + SEEDREAM_EXTRA_REFERENCE * max(0, len(references) - 1)
             if size and payload["size"] != _star_size_loose(size):
                 notes.append(f"Seedream made {payload['size'].replace('*', 'x')} (its nearest preset to {size}).")

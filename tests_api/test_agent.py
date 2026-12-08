@@ -1028,6 +1028,16 @@ class AgentApi(AgentHarness):
         self.assertEqual((self.atlas.image_requests[-1]["size"], wide_flash["cost_usd"]), ("3136*1344", 0.018), "3K costs no more")
         flash_edit = (await self.http.post("/v1/images", json={"prompt": "Same stall in rain", "engine": "seedream-flash", "reference_asset_ids": [base]})).json()
         self.assertEqual(flash_edit["model"], "bytedance/seedream-v5.0-flash/edit")
+        v55 = (await self.http.post("/v1/images", json={"prompt": "A chai stall", "engine": "seedream-5.5", "size": "1024x1536", "seed": 3})).json()
+        sent = self.atlas.image_requests[-1]
+        self.assertEqual((v55["model"], sent["size"], v55["cost_usd"], "seed" in sent),
+                         ("bytedance/seedream-v5.5/text-to-image", "1664*2496", 0.0245, False), "2K tier, no seed")
+        await self.http.post("/v1/images", json={"prompt": "A chai stall", "model": "seedream-5.5", "size": "3840x2160"})
+        self.assertEqual(self.atlas.image_requests[-1]["size"], "3840*2160", "above 4.5 MP takes the 3K preset")
+        v55_edit = (await self.http.post("/v1/images", json={"prompt": "Same stall in rain", "engine": "seedream-5.5", "reference_asset_ids": [base]})).json()
+        sent = self.atlas.image_requests[-1]
+        self.assertEqual((v55_edit["model"], v55_edit["cost_usd"], "images" in sent, len(sent["reference_images"])),
+                         ("bytedance/seedream-v5.5/edit", 0.0301, False, 1))
         seeded = (await self.http.post("/v1/images", json={"prompt": "Lamp", "n": 2, "seed": 7})).json()
         self.assertEqual(sorted(r["seed"] for r in self.atlas.image_requests[-2:]), [7, 8])
         self.assertEqual((seeded["model"], self.atlas.image_requests[-1]["size"]), ("z-image/turbo", "1024*1536"))
