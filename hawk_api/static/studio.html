@@ -4994,9 +4994,26 @@
     slide.style.transform = direction ? `translateX(${direction * 40}px)` : "";
     slide.style.opacity = direction ? "0" : "1";
     const big = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) > 1400 ? 2048 : 1280;
-    slide.innerHTML = asset.kind === "image" ? `<img src="${esc(viewerSrc(asset, big))}" alt="${esc(asset.filename)}" draggable="false">`
+    const placeholder = asset.thumb_url ? ` style="background:url('${esc(asset.thumb_url)}') center/contain no-repeat"` : "";
+    // The tunnel can be slow (~100 KB/s): 1280 px first (~280 KB), then 2048 once it is in, on screens that need it.
+    slide.innerHTML = asset.kind === "image" ? `<img src="${esc(viewerSrc(asset, 1280))}" alt="${esc(asset.filename)}" draggable="false"${placeholder}>`
       : asset.kind === "video" ? `<video src="${esc(asset.file_url)}" controls playsinline preload="metadata" ${asset.thumb_url ? `poster="${esc(asset.thumb_url)}"` : ""}></video>`
       : `<div class="viewer-audio"><svg><use href="#i-music"/></svg><audio src="${esc(asset.file_url)}" controls preload="metadata"></audio></div>`;
+    // Then the neighbours, so a swipe is instant -- but only after this one is in: on a slow tunnel they would
+    // otherwise split the bandwidth with the picture being looked at.
+    const warm = () => { for (const step of [-1, 1]) {
+      const next = viewer.list[viewer.index + step];
+      if (next?.kind === "image" && viewer.list[viewer.index] === asset) new Image().src = viewerSrc(next, 1280);
+    } };
+    const shown = slide.querySelector("img");
+    if (shown) shown.addEventListener("load", () => {
+      if (big <= 1280) return warm();
+      const sharp = new Image();
+      sharp.onload = () => { if (viewer.list[viewer.index] === asset && shown.isConnected) shown.src = sharp.src; warm(); };
+      sharp.onerror = warm;
+      sharp.src = viewerSrc(asset, big);
+    }, { once: true });
+    else warm();
     if (direction) requestAnimationFrame(() => { slide.style.transition = "transform .18s ease, opacity .18s ease"; slide.style.transform = ""; slide.style.opacity = "1"; });
     $("viewerName").textContent = asset.filename;
     $("viewerCount").textContent = `${viewer.index + 1} / ${viewer.list.length}`;
@@ -5006,7 +5023,7 @@
     $("viewerNext").disabled = viewer.index === viewer.list.length - 1;
     const source = asset.source || {};
     const meta = [
-      ["Kind", asset.kind], ["Collection", asset.collection || "Uploads"], ["Size", bytes(asset.size)],
+      ["Kind", asset.kind], ["Collection", asset.collection ?? "Uploads"], ["Size", asset.size ? bytes(asset.size) : ""],
       ["Added", asset.created_at ? new Date(asset.created_at * 1000).toLocaleString() : ""],
       ["Tags", (asset.tags || []).map((t) => `#${t}`).join(" ")],
       // who took it and who is in it: the same person for a selfie, different ones for a candid
@@ -5023,10 +5040,28 @@
       + `<button class="btn btn-sm" type="button" data-view="create">Use in Create</button><button class="btn btn-sm" type="button" data-view="agent">Attach to agent</button>`
       + `<button class="btn btn-sm" type="button" data-view="select">${media.selected.has(asset.id) ? "Unselect" : "Select"}</button>`
       + `<button class="btn btn-sm" type="button" data-view="delete" style="color:#f87171">Delete</button>`;
-    for (const step of [-1, 1]) {  // warm the neighbours so swiping feels instant
-      const next = viewer.list[viewer.index + step];
-      if (next?.kind === "image") new Image().src = viewerSrc(next, big);
+  }
+  // Pictures in the chat open here too. As plain links they opened the full-size original in a new tab -- seconds
+  // over the tunnel, and in the Mac app a separate popup window. A cmd/ctrl-click still opens the original.
+  const ASSET_FILE = /\/v1\/assets\/([0-9a-f]+)\/file/;
+  function chatPictureId(link) {
+    const id = (link.getAttribute("href") || "").match(ASSET_FILE)?.[1];
+    const picture = (link.dataset.kind || "image") === "image" && (link.querySelector("img") || link.classList.contains("zoom"));
+    return id && picture ? id : "";
+  }
+  function openChatPicture(event) {
+    const link = event.target.closest('a[target="_blank"]');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || !chatPictureId(link)) return;
+    event.preventDefault();
+    const list = [];
+    for (const a of event.currentTarget.querySelectorAll('a[target="_blank"]')) {
+      const id = chatPictureId(a);
+      if (!id || list.some((x) => x.id === id)) continue;
+      const img = a.querySelector("img") || a.closest(".pick-wrap")?.querySelector("img");
+      list.push(media.assets.find((x) => x.id === id) || { id, kind: "image", file_url: a.href, thumb_url: img?.currentSrc || "",
+        filename: (a.title || "").split(" \u00b7 ")[0] || img?.alt || id, collection: "" });
     }
+    openViewer(list, list.findIndex((x) => x.id === chatPictureId(link)));
   }
   function viewerStep(step) {
     const index = viewer.index + step;
@@ -6307,7 +6342,8 @@
   function richText(value) {
     const held = [];
     const marked = String(value ?? "").replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_all, alt, url) => {
-      held.push(`<a href="${esc(url)}" target="_blank" rel="noopener"><img class="say-img" src="${esc(url)}" alt="${esc(alt)}" loading="lazy"></a>`);
+      const small = ASSET_FILE.test(url) ? `${url}${url.includes("?") ? "&" : "?"}w=640` : url;
+      held.push(`<a href="${esc(url)}" target="_blank" rel="noopener"><img class="say-img" src="${esc(small)}" alt="${esc(alt)}" loading="lazy"></a>`);
       return `\u0000${held.length - 1}\u0000`;
     });
     return linkify(marked).replace(/\u0000(\d+)\u0000/g, (_all, i) => held[Number(i)]);
@@ -6622,6 +6658,8 @@
     }
   }
 
+  $("agentThread").addEventListener("click", openChatPicture);
+  $("agentHiddenShots").addEventListener("click", openChatPicture);
   $("agentThread").addEventListener("scroll", () => {
     if ($("agentThread").scrollTop < 300) loadOlderAgent();
   }, { passive: true });
@@ -6780,7 +6818,7 @@
       + (message.excluded ? `<span class="forgotten-tag">not sent to the model</span>` : "") : "";
     if (message.role === "user") {
       const attachments = c.attachments || [];
-      const images = attachments.filter((f) => f.thumb_url).map((f) => `<a href="${esc(f.file_url || f.thumb_url)}" target="_blank" rel="noopener" title="${esc(f.filename)} · ${esc(f.asset_id)}"><img class="att-thumb" src="${esc(f.thumb_url)}" alt="${esc(f.filename)}" loading="lazy"></a>`).join("");
+      const images = attachments.filter((f) => f.thumb_url).map((f) => `<a href="${esc(f.file_url || f.thumb_url)}" data-kind="${esc(f.kind || "")}" target="_blank" rel="noopener" title="${esc(f.filename)} · ${esc(f.asset_id)}"><img class="att-thumb" src="${esc(f.thumb_url)}" alt="${esc(f.filename)}" loading="lazy"></a>`).join("");
       const others = attachments.filter((f) => !f.thumb_url).map((f) => `<span class="chip" style="background:rgba(255,255,255,.18);color:inherit;border-color:transparent">${esc(f.kind)} · ${esc(f.filename)}</span>`).join(" ");
       const whisperTo = c.private_to ? castOf().find((m) => m.id === c.private_to)?.display_name || "one character" : "";
       const scene = c.narration ? `<span class="whisper-tag">🎬 narration</span> · ` : "";
@@ -6798,7 +6836,7 @@
       add(`<details class="tool-card"><summary><span class="${c.ok ? "tool-ok" : "tool-bad"}">${c.ok ? "✓" : "✕"}</span><span class="mono">${esc(c.tool)}</span><span class="hint">${label}</span></summary>
         <div class="code">args ${esc(args.length > 3000 ? `${args.slice(0, 3000)}…` : args)}</div><div class="code">${c.ok ? "result" : "error"} ${esc((result || "").length > 6000 ? `${result.slice(0, 6000)}…` : result || "")}</div></details>`);
       const shown = (c.ok && Array.isArray(c.result?.assets) ? c.result.assets : []).filter((a) => a.thumb_url && c.tool !== "list_references");
-      if (shown.length) add(`<div class="thumb-grid">${shown.map((a) => `<a href="${esc(a.file_url || a.thumb_url)}" target="_blank" rel="noopener" title="${esc(a.filename)}${a.by?.name ? ` · made by ${esc(a.by.name)}` : ""}"><img src="${esc(a.thumb_url)}" alt="${esc(a.filename)}" loading="lazy"><span class="thumb-id">${esc(a.by?.name || a.id || a.asset_id || "")}</span></a>`).join("")}</div>`);
+      if (shown.length) add(`<div class="thumb-grid">${shown.map((a) => `<a href="${esc(a.file_url || a.thumb_url)}" data-kind="${esc(a.kind || "")}" target="_blank" rel="noopener" title="${esc(a.filename)}${a.by?.name ? ` · made by ${esc(a.by.name)}` : ""}"><img src="${esc(a.thumb_url)}" alt="${esc(a.filename)}" loading="lazy"><span class="thumb-id">${esc(a.by?.name || a.id || a.asset_id || "")}</span></a>`).join("")}</div>`);
       if (c.ok && c.result?.choose?.options?.length) add(chooseCard(message.id, c.result.choose));
       const jobId = c.job_id || (c.tool === "wait_for_job" && c.result?.id);
       if (jobId && c.tool !== "wait_for_job") {
