@@ -813,6 +813,50 @@ def restore_snapshot(data_dir: str, drive_root: str = DRIVE_ROOT, folder: str = 
     return "No earlier chats in Drive yet; starting fresh."
 
 
+LORA_FOLDER = "Hawk H3/LoRAs"  # <family>/*.safetensors (e.g. krea2/aboli_v1.safetensors) plus image_loras.json
+
+
+def restore_loras(comfy_dir: str, data_dir: str, drive_root: str = DRIVE_ROOT, folder: str = LORA_FOLDER) -> str:
+    """Your own LoRAs from Drive, so a trained character LoRA outlives the runtime.
+
+    Each Drive <family>/ folder is copied into models/loras/<family>/ (copied, not linked: a render reading a LoRA
+    through the Drive mount stalls on the first load). The image LoRA catalogue becomes a link to the Drive copy,
+    so a LoRA's trigger and strength, and edits made in Studio, persist too. Never raises.
+    """
+    root = os.path.join(drive_root, folder)
+    if not os.path.isdir(drive_root):
+        return "No Google Drive mounted, so only the downloaded LoRAs are installed."
+    copied = []
+    try:
+        os.makedirs(root, exist_ok=True)
+        for family in sorted(os.listdir(root)):
+            source_dir = os.path.join(root, family)
+            if not os.path.isdir(source_dir):
+                continue
+            for name in sorted(os.listdir(source_dir)):
+                source = os.path.join(source_dir, name)
+                target = os.path.join(comfy_dir, "models", "loras", family, name)
+                if not name.lower().endswith(_MODEL_EXT) or (
+                        os.path.isfile(target) and os.path.getsize(target) == os.path.getsize(source)):
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copyfile(source, target + ".part")
+                os.replace(target + ".part", target)
+                copied.append(f"{family}/{name}")
+        catalogue, kept = os.path.join(data_dir, "image_loras.json"), os.path.join(root, "image_loras.json")
+        if not os.path.islink(catalogue):
+            if os.path.isfile(catalogue):  # a catalogue from before this link: Drive's own copy wins, this one is kept
+                if os.path.exists(kept):
+                    os.replace(catalogue, catalogue + ".local")
+                else:
+                    shutil.move(catalogue, kept)
+            os.makedirs(data_dir, exist_ok=True)
+            os.symlink(kept, catalogue)  # a missing Drive file is created through the link on first use
+    except OSError as exc:
+        return f"Could not bring the LoRAs back from Drive ({exc}); {len(copied)} copied."
+    return f"LoRAs from Drive: {', '.join(copied) if copied else 'none new'}; catalogue kept in {kept}."
+
+
 def _write_lora_config(pack_dir: str, data_dir: str, turbo_lora: str | None) -> None:
     path = os.path.join(data_dir, "loras.json")
     if os.path.exists(path):
@@ -873,6 +917,7 @@ def start(
     if mount_drive_first:
         print(mount_drive())
     print(restore_snapshot(data_dir))
+    print(restore_loras(comfy_dir, data_dir))
 
     env = dict(os.environ)
     env.update({

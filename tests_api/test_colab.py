@@ -548,5 +548,39 @@ class DriveMount(unittest.TestCase):
         self.assertIn("Rendering works", said)
 
 
+class DriveLoras(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.drive, self.comfy, self.data = (os.path.join(self.tmp, d) for d in ("drive", "comfy", "data"))
+        self.root = os.path.join(self.drive, hawk_colab.LORA_FOLDER)
+        os.makedirs(os.path.join(self.root, "krea2"))
+        with open(os.path.join(self.root, "krea2", "aboli_v1.safetensors"), "wb") as handle:
+            handle.write(b"weights")
+
+    def test_loras_are_installed_and_the_catalogue_lives_on_drive(self):
+        said = hawk_colab.restore_loras(self.comfy, self.data, self.drive)
+        self.assertIn("krea2/aboli_v1.safetensors", said, said)
+        with open(os.path.join(self.comfy, "models", "loras", "krea2", "aboli_v1.safetensors"), "rb") as handle:
+            self.assertEqual(handle.read(), b"weights")
+        with open(os.path.join(self.data, "image_loras.json"), "w") as handle:  # what the server does on first use
+            handle.write('{"loras": []}')
+        self.assertTrue(os.path.isfile(os.path.join(self.root, "image_loras.json")), "the write must land on Drive")
+        self.assertIn("none new", hawk_colab.restore_loras(self.comfy, self.data, self.drive),
+                      "a re-run of the start cell copies nothing twice")
+
+    def test_a_catalogue_made_before_the_link_moves_to_drive(self):
+        os.makedirs(self.data)
+        with open(os.path.join(self.data, "image_loras.json"), "w") as handle:
+            handle.write('{"loras": ["mine"]}')
+        hawk_colab.restore_loras(self.comfy, self.data, self.drive)
+        with open(os.path.join(self.root, "image_loras.json")) as handle:
+            self.assertIn("mine", handle.read())
+
+    def test_no_drive_is_a_message(self):
+        said = hawk_colab.restore_loras(self.comfy, self.data, os.path.join(self.tmp, "none"))
+        self.assertIn("No Google Drive", said)
+
+
 if __name__ == "__main__":
     unittest.main()
