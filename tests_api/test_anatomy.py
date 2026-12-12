@@ -42,6 +42,19 @@ class AnatomyRuleTests(unittest.TestCase):
                      "<Subject 2> is a nude man."):
             assert NUDE_MAN_RULE in anatomy.add_rule(text), text
 
+    def test_nude_woman_looking_at_a_clothed_man_is_left_alone(self):
+        # Aboli's spa video (job 3ba2dbb2): the rule fired on her turn-over and drew a penis on her.
+        for text in ("She slowly rolls onto her back on the table, fully nude and glistening, and looks up at him "
+                     "with a wicked smile, inviting him.",
+                     "She undresses in front of him, smirking."):
+            assert anatomy.add_rule(text) == text, text
+
+    def test_both_naked_or_a_naked_man_still_counts(self):
+        for text in ("She and the man are both naked on the bed.",
+                     "He undresses and stands by her.",
+                     "She strokes his erect penis."):
+            assert NUDE_MAN_RULE in anatomy.add_rule(text), text
+
     def test_rule_is_added_once(self):
         once = anatomy.add_rule(SIX)
         assert anatomy.add_rule(once) == once
